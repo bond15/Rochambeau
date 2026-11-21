@@ -6,6 +6,12 @@ type name = string located
 
 exception Mismatched_name of name * name
 
+type pattern =
+  | PStar
+  | PInl of name
+  | PInr of name
+  | PPair of name * name
+
 type term = term_node located
 and term_node =
   | Var of string
@@ -15,9 +21,25 @@ and term_node =
   | Star
   | Pi of name * term * term       (* (x : A) → B *)
   | Arrow of term * term           (* A → B *)
+  | Lam of name * term             (* λ x → t *)
   | Sigma of name * term * term    (* Σ[ x ∈ A ] B *)
   | App of term * term
   | Pair of term * term
+  | Fst of term                    (* fst p *)
+  | Snd of term                    (* snd p *)
+  | Sum of term * term             (* A + B *)
+  | Inl of term                    (* inl a *)
+  | Inr of term                    (* inr b *)
+  | Case of {
+      scrutinee : term;
+      motive : (name * term) option;  (* as z return P, with z bound in P *)
+      branches : branch list;
+    }
+
+and branch = {
+  pattern : pattern located;
+  body : term;
+}
 
 type body =
   | Term of term

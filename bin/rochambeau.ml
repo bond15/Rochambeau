@@ -69,7 +69,8 @@ let check_file filename =
       0
     end
   with
-  | Diagnostic (span, message) | Lexer.Lex_error (span, message) -> report span message
+  | Diagnostic (span, message) | Lexer.Lex_error (span, message)
+  | Elab.Case_error (span, message) -> report span message
   | Elab.Unbound_name (name, span) -> report span ("Unbound name: " ^ name)
   | Surface.Mismatched_name (signature, head) ->
       report head.span (Printf.sprintf "Expected definition of '%s', found '%s'"

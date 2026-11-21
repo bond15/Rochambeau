@@ -1,4 +1,5 @@
 exception Unbound_name of string * Surface.span
+exception Case_error of Surface.span * string
 
 (** Count binders from the occurrence to the nearest declaration of [name]. *)
 let resolve env name span =
@@ -23,12 +24,53 @@ let rec term env (t : Surface.term) : Syntax.tm =
   | Surface.Arrow (domain, codomain) ->
       (* The anonymous Pi binder still occupies index zero in the codomain. *)
       Syntax.Pi (term env domain, term (None :: env) codomain)
+  | Surface.Lam (x, body) ->
+      Syntax.Lam (term (Some x.value :: env) body)
   | Surface.Sigma (x, domain, codomain) ->
       Syntax.Sigma (term env domain, term (Some x.value :: env) codomain)
   | Surface.App (f, arg) ->
       Syntax.App (term env f, term env arg)
   | Surface.Pair (a, b) ->
       Syntax.Pair (term env a, term env b)
+  | Surface.Fst p ->
+      Syntax.Fst (term env p)
+  | Surface.Snd p ->
+      Syntax.Snd (term env p)
+  | Surface.Sum (a, b) ->
+      Syntax.Sum (term env a, term env b)
+  | Surface.Inl a ->
+      Syntax.Inl (term env a)
+  | Surface.Inr b ->
+      Syntax.Inr (term env b)
+  | Surface.Case { scrutinee; motive; branches } ->
+      let scrutinee = term env scrutinee in
+      let motive =
+        match motive with
+        | Some (z, result) -> term (Some z.value :: env) result
+        | None ->
+            raise (Case_error (t.span, "This case needs an 'as z return ...' clause"))
+      in
+      case_branches env t.span scrutinee motive branches
+
+and case_branches env span scrutinee motive (branches : Surface.branch list) =
+  let open Surface in
+  match List.map (fun b -> b.pattern.value, b.body) branches with
+  | [] ->
+      Syntax.Absurd { scrutinee; motive }
+  | [PStar, body] ->
+      let star_case = term env body in
+      Syntax.Unit_elim { scrutinee; motive; star_case }
+  | [PPair (x, y), body] ->
+      (* The second component is the nearest binder in the core branch. *)
+      let pair_case = term (Some y.value :: Some x.value :: env) body in
+      Syntax.Sigma_elim { scrutinee; motive; pair_case }
+  | [PInl x, left; PInr y, right]
+  | [PInr y, right; PInl x, left] ->
+      let left_case = term (Some x.value :: env) left in
+      let right_case = term (Some y.value :: env) right in
+      Syntax.Sum_elim { scrutinee; motive; left_case; right_case }
+  | _ ->
+      raise (Case_error (span, "Invalid combination of case branches"))
 
 let signature (d : Surface.declaration) =
   term [] d.signature

@@ -9,5 +9,22 @@ package A x = (A , x)
 
 -- note, we cannot reuse other definitions
 -- ex, no id Unit star
-test : Unit
-test = star
+test : Unit + Unit
+test = inl star
+
+-- Empty has no constructors, so there are no branches.
+absurd : (A : Type) → Empty → A
+absurd A e = case e as z return A of {}
+
+unitId : Unit → Unit
+unitId u = case u as z return Unit of { star → star }
+
+swap : (A : Type) → (B : Type) → A + B → B + A
+swap A B s = case s as z return B + A of {
+  inl a → inr a
+  | inr b → inl b
+}
+
+-- For a pair (A , x), the return type fst z reduces to A.
+unpack : (p : Σ[ A ∈ Type ] A) → fst p
+unpack p = case p as z return fst z of { (A , x) → x }

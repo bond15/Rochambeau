@@ -24,6 +24,14 @@ rule token = parse
   | "Empty"           { EMPTY }
   | "Unit"            { UNIT }
   | "star"            { STAR }
+  | "fst"             { FST }
+  | "snd"             { SND }
+  | "inl"             { INL }
+  | "inr"             { INR }
+  | "case"            { CASE }
+  | "of"              { OF }
+  | "as"              { AS }
+  | "return"          { RETURN }
   | digit+ as digits  {
       match int_of_string_opt digits with
       | Some n -> NAT n
@@ -32,6 +40,8 @@ rule token = parse
   | ident as name     { IDENT name }
 
   | "→"               { ARROW }
+  | "λ"               { LAMBDA }
+  | '+'               { PLUS }
   | "Σ"               { SIGMA }
   | "∈"               { IN }
   | ':'               { COLON }
@@ -41,6 +51,9 @@ rule token = parse
   | ')'               { RPAREN }
   | '['               { LBRACKET }
   | ']'               { RBRACKET }
+  | '{'               { LBRACE }
+  | '}'               { RBRACE }
+  | '|'               { BAR }
   | ','               { COMMA }
 
   | eof               { EOF }

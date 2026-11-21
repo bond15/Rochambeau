@@ -7,6 +7,8 @@
 %token <int> NAT
 %token TYPE ARROW SIGMA IN
 %token EMPTY UNIT STAR
+%token FST SND INL INR LAMBDA PLUS
+%token CASE OF AS RETURN LBRACE RBRACE BAR
 %token COLON EQUALS LPAREN RPAREN LBRACKET RBRACKET COMMA
 %token NEWLINE EOF
 %token HOLE
@@ -17,7 +19,12 @@
 %type <Surface.declaration> declaration
 %type <Surface.body> declaration_body
 %type <Surface.name> identifier
-%type <Surface.term> term application atom
+%type <Surface.term> term sum application atom
+%type <(Surface.name * Surface.term) option> case_motive
+%type <Surface.pattern Surface.located> pattern
+%type <Surface.branch> branch
+%type <Surface.branch list> case_branches branch_tail
+%type <unit> line_breaks
 %type <Surface.name list> list(identifier)
 %type <unit list> nonempty_list(NEWLINE)
 
@@ -55,10 +62,18 @@ identifier:
 term:
   | LPAREN x = identifier COLON a = term RPAREN ARROW b = term
       { located $startpos $endpos (Surface.Pi (x, a, b)) }
-  | a = application ARROW b = term
+  | LAMBDA x = identifier ARROW body = term
+      { located $startpos $endpos (Surface.Lam (x, body)) }
+  | a = sum ARROW b = term
       { located $startpos $endpos (Surface.Arrow (a, b)) }
   | SIGMA LBRACKET x = identifier IN a = term RBRACKET b = term
       { located $startpos $endpos (Surface.Sigma (x, a, b)) }
+  | t = sum
+      { t }
+
+sum:
+  | a = sum PLUS b = application
+      { located $startpos $endpos (Surface.Sum (a, b)) }
   | t = application
       { t }
 
@@ -69,6 +84,17 @@ application:
       { t }
 
 atom:
+  | CASE scrutinee = term motive = case_motive OF LBRACE line_breaks
+    branches = case_branches RBRACE
+      { located $startpos $endpos (Surface.Case { scrutinee; motive; branches }) }
+  | FST p = atom
+      { located $startpos $endpos (Surface.Fst p) }
+  | SND p = atom
+      { located $startpos $endpos (Surface.Snd p) }
+  | INL a = atom
+      { located $startpos $endpos (Surface.Inl a) }
+  | INR b = atom
+      { located $startpos $endpos (Surface.Inr b) }
   | EMPTY
       { located $startpos $endpos Surface.Empty }
   | UNIT
@@ -85,3 +111,33 @@ atom:
       { located $startpos $endpos (Surface.Pair (a, b)) }
   | LPAREN t = term RPAREN
       { t }
+
+case_motive:
+  | /* empty */                               { None }
+  | AS x = identifier RETURN result = term    { Some (x, result) }
+
+pattern:
+  | STAR
+      { located $startpos $endpos Surface.PStar }
+  | INL x = identifier
+      { located $startpos $endpos (Surface.PInl x) }
+  | INR x = identifier
+      { located $startpos $endpos (Surface.PInr x) }
+  | LPAREN x = identifier COMMA y = identifier RPAREN
+      { located $startpos $endpos (Surface.PPair (x, y)) }
+
+branch:
+  | pattern = pattern ARROW line_breaks body = term line_breaks
+      { Surface.{ pattern; body } }
+
+case_branches:
+  | /* empty */                 { [] }
+  | b = branch bs = branch_tail { b :: bs }
+
+branch_tail:
+  | /* empty */                                 { [] }
+  | BAR line_breaks b = branch bs = branch_tail { b :: bs }
+
+line_breaks:
+  | /* empty */           { () }
+  | NEWLINE line_breaks   { () }
