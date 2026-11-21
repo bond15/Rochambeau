@@ -1,15 +1,45 @@
 type error = Signature of string | Body of string
 
+type goal = {
+  span : Surface.span;
+  locals : (Surface.name * Syntax.tm) list;  (* newest first, each type scoped over its tail *)
+  expected : Syntax.tm;
+}
+
+type status = Complete | Incomplete of goal
+
+(** The signature must already have been checked to inhabit a universe. *)
+let goal_for_hole ~span ~parameters ~signature =
+  let rec walk locals expected = function
+    | [] ->
+        Ok { span; locals; expected }
+    | (name : Surface.name) :: rest ->
+        match Eval.whnf expected with
+        | Syntax.Pi (domain, codomain) ->
+            walk ((name, domain) :: locals) codomain rest
+        | _ ->
+            Error ("No function parameter in the signature for " ^ name.value)
+  in
+  walk [] signature parameters
+
 let validate d =
-  let signature, body = Elab.declaration d in
+  let signature = Elab.signature d in
   match Typecheck.infer_sort Context.empty signature with
   | exception Typecheck.Type_error reason -> Error (Signature reason)
   | _ ->
-      match Typecheck.check Context.empty body signature with
-      | () -> Ok ()
-      | exception Typecheck.Type_error reason -> Error (Body reason)
+      match d.body with
+      | Surface.Term rhs ->
+          let body = Elab.body d.parameters rhs in
+          (match Typecheck.check Context.empty body signature with
+           | () -> Ok Complete
+           | exception Typecheck.Type_error reason -> Error (Body reason))
+      | Surface.Hole span ->
+          (match goal_for_hole ~span ~parameters:d.parameters ~signature with
+           | Ok goal -> Ok (Incomplete goal)
+           | Error reason -> Error (Body reason))
 
 let check_declaration d =
   match validate d with
-  | Ok () -> ()
+  | Ok Complete -> ()
+  | Ok (Incomplete _) -> raise (Typecheck.Type_error "Declaration has an open goal")
   | Error (Signature reason | Body reason) -> raise (Typecheck.Type_error reason)

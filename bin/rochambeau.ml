@@ -2,17 +2,18 @@ exception Diagnostic of Surface.span * string
 
 let check d =
   match Check.validate d with
-  | Ok () -> ()
+  | Ok status -> status
   | Error (Check.Signature reason) ->
       raise (Diagnostic (d.signature.span,
         Printf.sprintf "error while checking the signature of '%s': %s" d.name.value reason))
   | Error (Check.Body reason) ->
-      raise (Diagnostic (d.body.span,
+      let span = match d.body with Surface.Term t -> t.span | Hole span -> span in
+      raise (Diagnostic (span,
         Printf.sprintf "error while checking the body of '%s': %s" d.name.value reason))
 
 (* Lexer positions count bytes. Walk UTF-8 characters to align the underline
    with the source text. Expand tabs in both the displayed line and its marker. *)
-let show_error source (span : Surface.span) message =
+let show_diagnostic source (span : Surface.span) message =
   let pos = span.start_pos in
   let bol = pos.pos_bol in
   let eol = Option.value (String.index_from_opt source bol '\n') ~default:(String.length source) in
@@ -47,13 +48,26 @@ let check_file filename =
   let source = In_channel.with_open_bin filename In_channel.input_all in
   let input = Lexing.from_string source in
   Lexing.set_filename input filename;
-  let report span message = show_error source span message; 1 in
+  let report span message = show_diagnostic source span message; 1 in
   try
     let declarations = Parser.file Lexer.token input in
-    List.iter check declarations;
-    let count = List.length declarations in
-    Printf.printf "Checked %d declaration%s.\n" count (if count = 1 then "" else "s");
-    0
+    let open_goals = List.fold_left (fun count d ->
+      match check d with
+      | Check.Complete -> count
+      | Check.Incomplete goal ->
+          show_diagnostic source goal.span ("Open goal in '" ^ d.name.value ^ "'");
+          Printf.eprintf "%s\n" (Pretty.goal goal);
+          count + 1
+    ) 0 declarations in
+    if open_goals > 0 then begin
+      Printf.eprintf "Incomplete: %d open goal%s.\n" open_goals
+        (if open_goals = 1 then "" else "s");
+      1
+    end else begin
+      let count = List.length declarations in
+      Printf.printf "Checked %d declaration%s.\n" count (if count = 1 then "" else "s");
+      0
+    end
   with
   | Diagnostic (span, message) | Lexer.Lex_error (span, message) -> report span message
   | Elab.Unbound_name (name, span) -> report span ("Unbound name: " ^ name)

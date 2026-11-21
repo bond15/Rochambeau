@@ -32,6 +32,7 @@ rule token = parse
   | "∈"               { IN }
   | ':'               { COLON }
   | '='               { EQUALS }
+  | '?'               { HOLE }
   | '('               { LPAREN }
   | ')'               { RPAREN }
   | '['               { LBRACKET }

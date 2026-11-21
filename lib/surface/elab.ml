@@ -27,12 +27,13 @@ let rec term env (t : Surface.term) : Syntax.tm =
   | Surface.Pair (a, b) ->
       Syntax.Pair (term env a, term env b)
 
-let declaration (d : Surface.declaration) =
-  let rec bind_parameters env = function
-    | [] -> term env d.body
+let signature (d : Surface.declaration) =
+  term [] d.signature
+
+let body parameters (rhs : Surface.term) =
+  let rec bind env = function
+    | [] -> term env rhs
     | (x : Surface.name) :: rest ->
-        Syntax.Lam (bind_parameters (Some x.value :: env) rest)
+        Syntax.Lam (bind (Some x.value :: env) rest)
   in
-  let signature = term [] d.signature in
-  let body = bind_parameters [] d.parameters in
-  (signature, body)
+  bind [] parameters

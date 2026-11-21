@@ -1,6 +1,45 @@
   $ rochambeau check ../examples/basics.ro
   Checked 3 declarations.
 
+  $ rochambeau check ../examples/hole.ro
+  ../examples/hole.ro:2:10: Open goal in 'id'
+    id A x = ?
+             ^
+  A : Type
+  x : A
+  ────────
+  ? : A
+  Incomplete: 1 open goal.
+  [1]
+
+  $ sed 's/= ?/= x/' ../examples/hole.ro > filled.ro
+  $ rochambeau check filled.ro
+  Checked 1 declaration.
+
+  $ printf 'one : Type\none = ?\n\ntwo : Type\ntwo = ?\n' > two.ro
+  $ rochambeau check two.ro 2>goals
+  [1]
+  $ tail -1 goals
+  Incomplete: 2 open goals.
+
+  $ printf 'bad : Type Type\nbad = ?\n' > bad-goal.ro
+  $ rochambeau check bad-goal.ro 2>diagnostic
+  [1]
+  $ head -1 diagnostic
+  bad-goal.ro:1:7: error while checking the signature of 'bad': Application requires a function
+
+  $ printf 'bad : Type\nbad x = ?\n' > extra.ro
+  $ rochambeau check extra.ro 2>diagnostic
+  [1]
+  $ head -1 diagnostic
+  extra.ro:2:9: error while checking the body of 'bad': No function parameter in the signature for x
+
+  $ printf 'bad : (A : Type) → A\nbad A = (A , ?)\n' > nested.ro
+  $ rochambeau check nested.ro 2>diagnostic
+  [1]
+  $ head -1 diagnostic
+  nested.ro:2:14: Syntax error
+
   $ sed 's/(A , x)/(A , A)/' ../examples/basics.ro > bad.ro
   $ rochambeau check bad.ro
   bad.ro:8:15: error while checking the body of 'package': Type mismatch

@@ -2,19 +2,45 @@
   "name": "rochambeau",
   "publisher": "bond15",
   "displayName": "Rochambeau",
-  "description": "Syntax highlighting for Rochambeau .ro files.",
-  "version": "0.0.1",
+  "description": "Syntax highlighting and file checking for Rochambeau.",
+  "version": "0.1.1",
   "repository": {
     "type": "git",
     "url": "https://github.com/bond15/Rochambeau.git",
     "directory": "editors/vscode"
   },
-  "files": ["syntaxes/rochambeau.tmLanguage.json"],
+  "main": "./extension.js",
+  "files": ["extension.js", "syntaxes/rochambeau.tmLanguage.json"],
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": ["Programming Languages"],
   "contributes": {
+    "commands": [
+      {
+        "command": "rochambeau.checkCurrentFile",
+        "title": "Rochambeau: Check Current File",
+        "enablement": "editorLangId == rochambeau"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "rochambeau.checkCurrentFile",
+        "key": "ctrl+c ctrl+l",
+        "when": "editorTextFocus && editorLangId == rochambeau"
+      }
+    ],
+    "configuration": {
+      "title": "Rochambeau",
+      "properties": {
+        "rochambeau.executablePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Checker executable, absolute or relative to the workspace folder. By default, use the local Dune build if present, then rochambeau on PATH."
+        }
+      }
+    },
     "languages": [
       {
         "id": "rochambeau",

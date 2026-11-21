@@ -16,12 +16,16 @@ and term_node =
   | App of term * term
   | Pair of term * term
 
+type body =
+  | Term of term
+  | Hole of span
+
 (** The signature and definition form one declaration.
     Parameters occur in source order and bind in the body. *)
 type declaration = {
   name : name;
   signature : term;
   parameters : name list;
-  body : term;
+  body : body;
   span : span;
 }

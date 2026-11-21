@@ -17,6 +17,6 @@ let id : declaration =
     name = at 0 2 "id";
     signature = at 5 27 (Pi (at 6 7 "A", at 10 14 (Type 0), arrow));
     parameters = [at 31 32 "A"; at 33 34 "x"];
-    body = at 37 38 (Var "x");
+    body = Term (at 37 38 (Var "x"));
     span = span 0 38;
   }

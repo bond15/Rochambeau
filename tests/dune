@@ -1,2 +1,7 @@
 (cram
- (deps %{bin:rochambeau} ../examples/basics.ro))
+ (deps %{bin:rochambeau} ../examples/basics.ro ../examples/hole.ro))
+
+(test
+ (name pretty_tests)
+ (modules pretty_tests)
+ (libraries rochambeau_surface rochambeau_core))
