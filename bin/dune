@@ -1,0 +1,4 @@
+(executable
+ (name rochambeau)
+ (public_name rochambeau)
+ (libraries rochambeau_core rochambeau_surface))

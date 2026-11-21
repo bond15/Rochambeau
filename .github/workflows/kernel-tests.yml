@@ -13,5 +13,7 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5"
-      - name: Run kernel tests
+      - name: Install build tools
+        run: opam install --yes dune menhir
+      - name: Run tests
         run: opam exec -- sh tests/run.sh

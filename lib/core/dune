@@ -1,0 +1,3 @@
+(library
+ (name rochambeau_core)
+ (wrapped false))

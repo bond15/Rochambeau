@@ -1,0 +1,42 @@
+{
+  open Parser
+
+  exception Lex_error of Surface.span * string
+
+  let fail lexbuf message =
+    let span : Surface.span = {
+      start_pos = Lexing.lexeme_start_p lexbuf;
+      end_pos = Lexing.lexeme_end_p lexbuf;
+    } in
+    raise (Lex_error (span, message))
+}
+
+let letter = ['a'-'z' 'A'-'Z']
+let digit = ['0'-'9']
+let ident = letter (letter | digit | '_' | '\'')*
+
+rule token = parse
+  | [' ' '\t']+       { token lexbuf }
+  | "\r\n" | '\n'     { Lexing.new_line lexbuf; NEWLINE }
+
+  | "Type"            { TYPE }
+  | digit+ as digits  {
+      match int_of_string_opt digits with
+      | Some n -> NAT n
+      | None -> fail lexbuf "Universe level is too large"
+    }
+  | ident as name     { IDENT name }
+
+  | "→"               { ARROW }
+  | "Σ"               { SIGMA }
+  | "∈"               { IN }
+  | ':'               { COLON }
+  | '='               { EQUALS }
+  | '('               { LPAREN }
+  | ')'               { RPAREN }
+  | '['               { LBRACKET }
+  | ']'               { RBRACKET }
+  | ','               { COMMA }
+
+  | eof               { EOF }
+  | _                 { fail lexbuf "Unexpected character" }

@@ -1,0 +1,33 @@
+{
+  "name": "rochambeau",
+  "publisher": "bond15",
+  "displayName": "Rochambeau",
+  "description": "Syntax highlighting for Rochambeau .ro files.",
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bond15/Rochambeau.git",
+    "directory": "editors/vscode"
+  },
+  "files": ["syntaxes/rochambeau.tmLanguage.json"],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "rochambeau",
+        "aliases": ["Rochambeau"],
+        "extensions": [".ro"]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "rochambeau",
+        "scopeName": "source.rochambeau",
+        "path": "./syntaxes/rochambeau.tmLanguage.json"
+      }
+    ]
+  }
+}

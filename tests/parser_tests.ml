@@ -1,0 +1,28 @@
+let parse source =
+  let input = Lexing.from_string source in
+  Lexing.set_filename input "id.ro";
+  Parser.file Lexer.token input
+
+let () =
+  let id = "id : (A : Type) → A → A\nid A x = x" in
+  assert (parse id = [Surface_examples.id]);
+  assert (parse (id ^ "\n") = [Surface_examples.id]);
+
+  let source = String.concat "\n\n" [
+    id;
+    "twice : (A : Type) → (A → A) → A → A\ntwice A f x = f (f x)";
+    "package : (A : Type) → A → Σ[ X ∈ Type ] X\npackage A x = (A , x)";
+    "apply : (A : Type) → (A → A → A) → A → A\napply A f x = f x x";
+    "level : Type 12\nlevel = Type 11";
+  ] in
+  let declarations = parse source in
+  assert (List.length declarations = 5);
+  List.iter Check.check_declaration declarations;
+
+  (match parse "a : Type 1\nb = Type" with
+   | exception Surface.Mismatched_name _ -> ()
+   | _ -> failwith "accepted mismatched declaration names");
+  (match parse "a : Type →\na = Type" with
+   | exception Parser.Error -> ()
+   | _ -> failwith "accepted an incomplete arrow");
+  print_endline "Parser tests passed"

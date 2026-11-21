@@ -1,0 +1,27 @@
+(** Named syntax for .ro source files. Spans include the start position
+    and exclude the end position, as reported by the lexer. *)
+type span = { start_pos : Lexing.position; end_pos : Lexing.position }
+type 'a located = { value : 'a; span : span }
+type name = string located
+
+exception Mismatched_name of name * name
+
+type term = term_node located
+and term_node =
+  | Var of string
+  | Type of int                    (* Type is level 0, Type 1 is level 1. *)
+  | Pi of name * term * term       (* (x : A) → B *)
+  | Arrow of term * term           (* A → B *)
+  | Sigma of name * term * term    (* Σ[ x ∈ A ] B *)
+  | App of term * term
+  | Pair of term * term
+
+(** The signature and definition form one declaration.
+    Parameters occur in source order and bind in the body. *)
+type declaration = {
+  name : name;
+  signature : term;
+  parameters : name list;
+  body : term;
+  span : span;
+}

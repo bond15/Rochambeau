@@ -1,0 +1,8 @@
+id : (A : Type) → A → A
+id A x = x
+
+twice : (A : Type) → (A → A) → A → A
+twice A f x = f (f x)
+
+package : (A : Type) → A → Σ[ X ∈ Type ] X
+package A x = (A , x)

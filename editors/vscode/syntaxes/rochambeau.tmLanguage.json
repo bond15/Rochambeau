@@ -1,0 +1,42 @@
+{
+  "name": "Rochambeau",
+  "scopeName": "source.rochambeau",
+  "patterns": [
+    {
+      "comment": "The leading name in a signature or definition: id : ... or id A x = ...",
+      "match": "^[ \\t]*([A-Za-z][A-Za-z0-9_']*)(?=[ \\t]*:|(?:[ \\t]+[A-Za-z][A-Za-z0-9_']*)*[ \\t]*=)",
+      "captures": {
+        "1": { "name": "entity.name.function.rochambeau" }
+      }
+    },
+    {
+      "comment": "Type is reserved. Type12 and Type' are ordinary identifiers.",
+      "match": "Type(?![A-Za-z0-9_'])",
+      "name": "support.type.rochambeau"
+    },
+    {
+      "match": "Σ",
+      "name": "support.type.rochambeau"
+    },
+    {
+      "match": "[→∈]",
+      "name": "keyword.operator.rochambeau"
+    },
+    {
+      "match": "[0-9]+",
+      "name": "constant.numeric.rochambeau"
+    },
+    {
+      "match": "[A-Za-z][A-Za-z0-9_']*",
+      "name": "variable.other.rochambeau"
+    },
+    {
+      "match": "[:=,]",
+      "name": "punctuation.separator.rochambeau"
+    },
+    {
+      "match": "[()\\[\\]]",
+      "name": "punctuation.section.rochambeau"
+    }
+  ]
+}

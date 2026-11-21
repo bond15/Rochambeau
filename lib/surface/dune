@@ -1,0 +1,7 @@
+(library
+ (name rochambeau_surface)
+ (wrapped false)
+ (libraries rochambeau_core))
+
+(ocamllex lexer)
+(menhir (modules parser) (flags --strict) (infer false))
