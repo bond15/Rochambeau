@@ -1,0 +1,364 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[margin=1in]{geometry}
+
+\newcommand{\U}{\mathcal{U}}
+\newcommand{\zero}{\mathbf{0}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\ctx}{\mathsf{ctx}}
+\newcommand{\type}{\mathsf{type}}
+\newcommand{\starunit}{\star}
+\newcommand{\absurd}{\mathsf{absurd}}
+\newcommand{\unitelim}{\mathsf{unit\mbox{-}elim}}
+\newcommand{\caseof}{\mathsf{case}}
+\newcommand{\splitof}{\mathsf{split}}
+\newcommand{\inl}{\mathsf{inl}}
+\newcommand{\inr}{\mathsf{inr}}
+\newcommand{\fst}{\mathsf{fst}}
+\newcommand{\snd}{\mathsf{snd}}
+\newcommand{\Rule}[2]{\frac{\displaystyle #1}{\displaystyle #2}}
+
+\title{Rochambeau V0\\Core Dependent Type Theory}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Scope}
+
+V0 is an intensional dependent type theory with cumulative universes,
+dependent function types, dependent pair types, the empty and unit types, and
+binary coproducts:
+\[
+  \U_i,\qquad \zero,\qquad \one,\qquad A+B,\qquad
+  \Sigma(x:A).B,\qquad \Pi(x:A).B.
+\]
+Types and terms share one raw syntax.  A term $A$ is a type when it inhabits
+some universe $\U_i$.  The theory contains only the beta rules stated below as
+primitive definitional computation rules.  In particular, V0 has no
+definitional $\Pi$-eta or $\Sigma$-eta rule.
+
+\section{Raw syntax}
+
+Universe levels range over natural numbers $i,j,k\in\mathbb{N}$.  Variables
+range over an infinite set of names.  The named grammar is
+\[
+\begin{array}{rcl}
+\Gamma &::=& \cdot \mid \Gamma,x:A,\\[2pt]
+t,A,B,C &::=& x
+  \mid \U_i
+  \mid \zero
+  \mid \one
+  \mid \Pi(x:A).B
+  \mid \lambda x.t
+  \mid t\,u\\
+&& \mid \Sigma(x:A).B
+  \mid (t,u)
+  \mid \fst(t)
+  \mid \snd(t)
+  \mid \splitof_{z.C}(t;x,y.u)\\
+&& \mid A+B
+  \mid \inl(t)
+  \mid \inr(t)
+  \mid \caseof_{z.C}(t;x.u;y.v)\\
+&& \mid \starunit
+  \mid \unitelim_{z.C}(t;u)
+  \mid \absurd_{z.C}(t).
+\end{array}
+\]
+The binder scopes are as follows: $x$ scopes over $B$ in $\Pi(x:A).B$ and
+$\Sigma(x:A).B$, and over $t$ in $\lambda x.t$; $z$ scopes over the motive
+$C$ of each explicit eliminator; $x,y$ scope over the body $u$ of
+$\splitof$; and each case binder scopes over its branch.  Terms are identified
+up to alpha-equivalence.  Substitution $t[u/x]$ is capture-avoiding.
+
+\section{Judgments and structural rules}
+
+The primitive judgments are
+\[
+  \Gamma\;\ctx,
+  \qquad
+  \Gamma\vdash t:A,
+  \qquad
+  \Gamma\vdash t\equiv u:A.
+\]
+We write $\Gamma\vdash A\;\type$ when
+$\Gamma\vdash A:\U_i$ for some $i$.
+
+\paragraph{Contexts and variables.}
+\[
+\Rule{}{\cdot\;\ctx}
+\qquad
+\Rule{\Gamma\;\ctx \qquad \Gamma\vdash A:\U_i}
+     {\Gamma,x:A\;\ctx}
+\qquad
+\Rule{\Gamma\;\ctx \qquad x:A\in\Gamma}
+     {\Gamma\vdash x:A}.
+\]
+
+\paragraph{Conversion.}
+\[
+\Rule{\Gamma\vdash t:A
+      \qquad \Gamma\vdash A\equiv B:\U_i}
+     {\Gamma\vdash t:B}.
+\]
+
+Weakening, exchange of independent declarations, and substitution are
+admissible.  In particular, for any typing or equality judgment $J$,
+\[
+\Rule{\Gamma,x:A,\Delta\vdash J \qquad \Gamma\vdash a:A}
+     {\Gamma,\Delta[a/x]\vdash J[a/x]}.
+\]
+
+\section{Formation rules}
+
+\paragraph{Universes and cumulativity.}
+\[
+\Rule{\Gamma\;\ctx}{\Gamma\vdash \U_i:\U_{i+1}}
+\qquad
+\Rule{\Gamma\vdash A:\U_i \qquad i\leq j}
+     {\Gamma\vdash A:\U_j}.
+\]
+Cumulativity is a typing rule; it does not make $\U_i$ and $\U_j$
+definitionally equal when $i\neq j$.
+
+\paragraph{Empty and unit.}
+\[
+\Rule{\Gamma\;\ctx}{\Gamma\vdash \zero:\U_0}
+\qquad
+\Rule{\Gamma\;\ctx}{\Gamma\vdash \one:\U_0}.
+\]
+
+\paragraph{Binary coproducts.}
+\[
+\Rule{\Gamma\vdash A:\U_i \qquad \Gamma\vdash B:\U_j}
+     {\Gamma\vdash A+B:\U_{\max(i,j)}}.
+\]
+
+\paragraph{Dependent function types.}
+\[
+\Rule{\Gamma\vdash A:\U_i
+      \qquad \Gamma,x:A\vdash B:\U_j}
+     {\Gamma\vdash \Pi(x:A).B:\U_{\max(i,j)}}.
+\]
+
+\paragraph{Dependent pair types.}
+\[
+\Rule{\Gamma\vdash A:\U_i
+      \qquad \Gamma,x:A\vdash B:\U_j}
+     {\Gamma\vdash \Sigma(x:A).B:\U_{\max(i,j)}}.
+\]
+
+\section{Introduction and elimination rules}
+
+\subsection{Introduction rules}
+
+\paragraph{Empty.}
+There is no introduction rule for $\zero$.
+
+\paragraph{Unit.}
+\[
+\Rule{\Gamma\;\ctx}{\Gamma\vdash \starunit:\one}.
+\]
+
+\paragraph{Binary coproducts.}
+\[
+\Rule{\Gamma\vdash a:A \qquad \Gamma\vdash B:\U_j}
+     {\Gamma\vdash \inl(a):A+B}
+\qquad
+\Rule{\Gamma\vdash A:\U_i \qquad \Gamma\vdash b:B}
+     {\Gamma\vdash \inr(b):A+B}.
+\]
+
+\paragraph{Dependent functions.}
+\[
+\Rule{\Gamma,x:A\vdash t:B}
+     {\Gamma\vdash \lambda x.t:\Pi(x:A).B}.
+\]
+
+\paragraph{Dependent pairs.}
+\[
+\Rule{\Gamma\vdash a:A
+      \qquad \Gamma\vdash b:B[a/x]}
+     {\Gamma\vdash (a,b):\Sigma(x:A).B}.
+\]
+
+\subsection{Elimination rules}
+
+\paragraph{Empty.}
+\[
+\Rule{\Gamma,z:\zero\vdash C:\U_i
+      \qquad \Gamma\vdash e:\zero}
+     {\Gamma\vdash \absurd_{z.C}(e):C[e/z]}.
+\]
+
+\paragraph{Unit.}
+\[
+\Rule{\Gamma,z:\one\vdash C:\U_i
+      \qquad \Gamma\vdash q:\one
+      \qquad \Gamma\vdash c:C[\starunit/z]}
+     {\Gamma\vdash \unitelim_{z.C}(q;c):C[q/z]}.
+\]
+
+\paragraph{Binary coproducts.}
+\[
+\Rule{
+  \Gamma\vdash s:A+B
+  \qquad \Gamma,z:A+B\vdash C:\U_k
+  \qquad \Gamma,x:A\vdash \ell:C[\inl(x)/z]
+  \qquad \Gamma,y:B\vdash r:C[\inr(y)/z]
+}{
+  \Gamma\vdash
+  \caseof_{z.C}(s;x.\ell;y.r):C[s/z]
+}.
+\]
+
+\paragraph{Dependent functions.}
+\[
+\Rule{\Gamma\vdash f:\Pi(x:A).B
+      \qquad \Gamma\vdash a:A}
+     {\Gamma\vdash f\,a:B[a/x]}.
+\]
+
+\paragraph{Dependent pairs: projections.}
+\[
+\Rule{\Gamma\vdash p:\Sigma(x:A).B}
+     {\Gamma\vdash \fst(p):A}
+\qquad
+\Rule{\Gamma\vdash p:\Sigma(x:A).B}
+     {\Gamma\vdash \snd(p):B[\fst(p)/x]}.
+\]
+
+\paragraph{Dependent pairs: dependent elimination.}
+\[
+\Rule{
+  \Gamma\vdash p:\Sigma(x:A).B
+  \qquad \Gamma,z:\Sigma(x:A).B\vdash C:\U_k
+  \qquad \Gamma,x:A,y:B\vdash d:C[(x,y)/z]
+}{
+  \Gamma\vdash \splitof_{z.C}(p;x,y.d):C[p/z]
+}.
+\]
+
+\section{Computation rules}
+
+\paragraph{Empty.}
+There is no beta rule for $\zero$, because it has no canonical introduction
+form.  An $\absurd$ term whose scrutinee is neutral remains neutral.
+
+\paragraph{Unit.}
+\[
+  \Gamma\vdash
+  \unitelim_{z.C}(\starunit;c)
+  \equiv c:C[\starunit/z].
+\]
+
+\paragraph{Binary coproducts.}
+\begin{align*}
+\Gamma\vdash
+  \caseof_{z.C}(\inl(a);x.\ell;y.r)
+  &\equiv \ell[a/x]:C[\inl(a)/z],\\
+\Gamma\vdash
+  \caseof_{z.C}(\inr(b);x.\ell;y.r)
+  &\equiv r[b/y]:C[\inr(b)/z].
+\end{align*}
+
+\paragraph{Dependent functions.}
+\[
+  \Gamma\vdash (\lambda x.t)\,a
+  \equiv t[a/x]:B[a/x].
+\]
+No definitional function eta rule is assumed.
+
+\paragraph{Dependent pairs.}
+\begin{align*}
+\Gamma\vdash \fst((a,b)) &\equiv a:A,\\
+\Gamma\vdash \snd((a,b)) &\equiv b:B[a/x],\\
+\Gamma\vdash \splitof_{z.C}((a,b);x,y.d)
+  &\equiv d[a/x,b/y]:C[(a,b)/z].
+\end{align*}
+No definitional pair eta rule is assumed.
+
+\section{Operational semantics}
+
+The kernel uses call-by-name weak-head reduction to expose the outer form of
+a term or type.  Write $r \leadsto r'$ for a contraction at the root.  Each
+rule applies to arbitrary arguments and constructor fields.
+\begin{align*}
+  (\lambda x.t)\,a                    &\leadsto t[a/x] \\
+  \fst((a,b))                         &\leadsto a \\
+  \snd((a,b))                         &\leadsto b \\
+  \splitof_{z.C}((a,b);x,y.d)         &\leadsto d[a/x,b/y] \\
+  \unitelim_{z.C}(\starunit;c)        &\leadsto c \\
+  \caseof_{z.C}(\inl(a);x.\ell;y.r)   &\leadsto \ell[a/x] \\
+  \caseof_{z.C}(\inr(b);x.\ell;y.r)   &\leadsto r[b/y]
+\end{align*}
+The substitution in the $\splitof$ rule is simultaneous and capture-avoiding.
+The empty type has no constructor, so $\absurd$ has no root contraction.
+
+An evaluation context $E$ selects the next redex.  Its hole $\square$
+occurs in function position or in the scrutinee of an eliminator.
+\[
+\begin{aligned}
+  E ::= {}& \square \mid E\,a \mid \fst(E) \mid \snd(E)
+            \mid \splitof_{z.C}(E;x,y.d) \\
+       \mid{}& \unitelim_{z.C}(E;c) \mid \caseof_{z.C}(E;x.\ell;y.r)
+            \mid \absurd_{z.C}(E).
+\end{aligned}
+\]
+One weak-head step is given by
+\[
+  \Rule{r \leadsto r'}{E[r] \longrightarrow_{\mathrm{wh}} E[r']}.
+\]
+
+Evaluation takes these steps until none applies.  The resulting term is in
+\emph{weak-head normal form}.  In a well-typed open term, evaluation can
+stop at a neutral such as $\fst(p)$ when $p$ is a variable.  It also stops
+at a lambda, a pair, an injection, or a type former with its components
+unevaluated.  For example, with $a:\one$,
+\[
+  (\lambda z.\lambda x.z)\,((\lambda y.y)\,a)
+  \longrightarrow_{\mathrm{wh}} \lambda x.((\lambda y.y)\,a).
+\]
+The argument is substituted as written and evaluation stops at the lambda.
+Congruence of definitional equality still gives
+$\lambda x.((\lambda y.y)\,a) \equiv \lambda x.a$ at type $\one\to\one$.
+
+\section{Definitional equality}
+
+Definitional equality is the least typed equivalence relation that
+
+\begin{itemize}
+  \item contains alpha-equivalence and the beta equations above;
+  \item is a congruence for every term constructor;
+  \item is stable under weakening and capture-avoiding substitution; and
+  \item respects conversion and universe cumulativity.
+\end{itemize}
+
+There is no equality type in V0.  Consequently, definitional equality is a
+metatheoretic judgment decided by the kernel, not an internally expressible
+proposition.  V0 assumes no definitional eta principles, proof irrelevance, or
+equality reflection.
+
+\section{Derived notation}
+
+The following are abbreviations, not additional primitive type formers:
+\[
+\begin{aligned}
+  A\to B &\;\coloneqq\; \Pi(\_:A).B,\\
+  A\times B &\;\coloneqq\; \Sigma(\_:A).B,\\
+  \neg A &\;\coloneqq\; A\to\zero,\\
+  \mathsf{Bool} &\;\coloneqq\; \one+\one.
+\end{aligned}
+\]
+
+\section{Explicit exclusions}
+
+V0 contains no identity types, natural numbers, general inductive families,
+recursive definitions, quotient types, proof irrelevance, impredicative
+universe, or cubical structure.
+
+\end{document}
