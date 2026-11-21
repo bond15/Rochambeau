@@ -3,6 +3,22 @@ let parse source =
   Lexing.set_filename input "id.ro";
   Parser.file Lexer.token input
 
+let parse_expression source =
+  let input = Lexing.from_string source in
+  Lexing.set_filename input "<normalize>";
+  Parser.expression Lexer.token input
+
+let () =
+  let open Surface in
+  (match (parse_expression "id A x").value with
+   | App ({ value = App ({ value = Var "id"; _ },
+                         { value = Var "A"; _ }); _ },
+          { value = Var "x"; _ }) -> ()
+   | _ -> failwith "expected left-associated application");
+  (match parse_expression "id A x)" with
+   | exception Parser.Error -> ()
+   | _ -> failwith "accepted trailing input")
+
 let () =
   let id = "id : (A : Type) → A → A\nid A x = x" in
   assert (parse id = [Surface_examples.id]);

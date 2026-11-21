@@ -15,6 +15,9 @@ let rec term env (t : Surface.term) : Syntax.tm =
       Syntax.Var (resolve env x t.span)
   | Surface.Type level ->
       Syntax.Universe level
+  | Surface.Empty -> Syntax.Empty
+  | Surface.Unit -> Syntax.Unit
+  | Surface.Star -> Syntax.Star
   | Surface.Pi (x, domain, codomain) ->
       Syntax.Pi (term env domain, term (Some x.value :: env) codomain)
   | Surface.Arrow (domain, codomain) ->

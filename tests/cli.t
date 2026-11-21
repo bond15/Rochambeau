@@ -1,5 +1,34 @@
-  $ rochambeau check ../examples/basics.ro
+  $ cat > basics.ro <<'EOF'
+  > id : (A : Type) → A → A
+  > id A x = x
+  > --
+  > twice : (A : Type) → (A → A) → A → A
+  > twice A f x = f (f x)
+  > --
+  > package : (A : Type) → A → Σ[ X ∈ Type ] X
+  > package A x = (A , x)
+  > EOF
+  $ rochambeau check basics.ro
   Checked 3 declarations.
+
+  $ printf '%s\r\n' '-- standalone' 'UnitTest : Unit -- signature' '-- before definition' > unit.ro
+  $ printf '%s' 'UnitTest = star-- trailing comment at EOF' >> unit.ro
+  $ rochambeau check unit.ro
+  Checked 1 declaration.
+
+  $ printf 'one : Unit\none = ?\n\nzero : Empty\nzero = ?\n' > primitive-goals.ro
+  $ rochambeau check primitive-goals.ro 2>goals
+  [1]
+  $ grep '^? : ' goals
+  ? : Unit
+  ? : Empty
+
+  $ printf '%s\n' 'start : Empty' '-- star inhabits Unit' 'start = star' > empty.ro
+  $ rochambeau check empty.ro
+  empty.ro:3:9: error while checking the body of 'start': Type mismatch
+    start = star
+            ^^^^
+  [1]
 
   $ rochambeau check ../examples/hole.ro
   ../examples/hole.ro:2:10: Open goal in 'id'
@@ -40,7 +69,7 @@
   $ head -1 diagnostic
   nested.ro:2:14: Syntax error
 
-  $ sed 's/(A , x)/(A , A)/' ../examples/basics.ro > bad.ro
+  $ sed 's/(A , x)/(A , A)/' basics.ro > bad.ro
   $ rochambeau check bad.ro
   bad.ro:8:15: error while checking the body of 'package': Type mismatch
     package A x = (A , A)

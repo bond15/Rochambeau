@@ -36,3 +36,48 @@ let rec whnf term =
   match step term with
   | None -> term
   | Some next -> whnf next
+
+(** Compute the full beta-normal form of a well-typed core term. *)
+let rec normalize term =
+  match whnf term with
+  | (Var _ | Universe _ | Empty | Unit | Star) as atom -> atom
+
+  | Pi (domain, codomain) ->
+      Pi (normalize domain, normalize codomain)
+  | Lam body -> Lam (normalize body)
+  | App (f, arg) -> App (normalize f, normalize arg)
+
+  | Sigma (domain, codomain) ->
+      Sigma (normalize domain, normalize codomain)
+  | Pair (a, b) -> Pair (normalize a, normalize b)
+  | Fst p -> Fst (normalize p)
+  | Snd p -> Snd (normalize p)
+  | Sigma_elim { motive; pair_case; scrutinee } ->
+      Sigma_elim {
+        motive = normalize motive;
+        pair_case = normalize pair_case;
+        scrutinee = normalize scrutinee;
+      }
+
+  | Sum (a, b) -> Sum (normalize a, normalize b)
+  | Inl a -> Inl (normalize a)
+  | Inr b -> Inr (normalize b)
+  | Sum_elim { motive; left_case; right_case; scrutinee } ->
+      Sum_elim {
+        motive = normalize motive;
+        left_case = normalize left_case;
+        right_case = normalize right_case;
+        scrutinee = normalize scrutinee;
+      }
+
+  | Unit_elim { motive; star_case; scrutinee } ->
+      Unit_elim {
+        motive = normalize motive;
+        star_case = normalize star_case;
+        scrutinee = normalize scrutinee;
+      }
+  | Absurd { motive; scrutinee } ->
+      Absurd {
+        motive = normalize motive;
+        scrutinee = normalize scrutinee;
+      }

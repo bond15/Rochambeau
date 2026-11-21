@@ -10,6 +10,9 @@ type term = term_node located
 and term_node =
   | Var of string
   | Type of int                    (* Type is level 0, Type 1 is level 1. *)
+  | Empty
+  | Unit
+  | Star
   | Pi of name * term * term       (* (x : A) → B *)
   | Arrow of term * term           (* A → B *)
   | Sigma of name * term * term    (* Σ[ x ∈ A ] B *)

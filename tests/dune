@@ -1,5 +1,5 @@
 (cram
- (deps %{bin:rochambeau} ../examples/basics.ro ../examples/hole.ro))
+ (deps %{bin:rochambeau} ../examples/hole.ro))
 
 (test
  (name pretty_tests)

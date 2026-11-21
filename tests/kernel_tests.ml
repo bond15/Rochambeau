@@ -116,6 +116,18 @@ let () =
   test "weak-head beta leaves an argument under a lambda unevaluated" (fun () ->
     let argument = App (Lam (Var 0), Star) in
     assert (Eval.whnf (App (Lam (Lam (Var 1)), argument)) = Lam argument));
+  test "full normalization reduces under a lambda" (fun () ->
+    let t = Lam (App (Lam (Var 0), Var 0)) in
+    assert (Eval.whnf t = t);
+    assert (Eval.normalize t = Lam (Var 0)));
+  test "full normalization reduces the argument of a neutral application" (fun () ->
+    let t = App (Var 0, Fst (Pair (Star, Star))) in
+    assert (Eval.normalize t = App (Var 0, Star)));
+  test "full normalization enters the motive and branch of a neutral split" (fun () ->
+    let split motive pair_case = Sigma_elim { motive; pair_case; scrutinee = Var 0 } in
+    let beta t = App (Lam (Var 0), t) in
+    let t = split (beta package) (Pair (beta (Var 1), beta (Var 0))) in
+    assert (Eval.normalize t = split package (Pair (Var 1, Var 0))));
   test "split substitutes both open components in order" (fun () ->
     let term = Sigma_elim { scrutinee = Pair (Var 1, Var 0); motive = package;
                             pair_case = Pair (Var 1, Var 0) } in

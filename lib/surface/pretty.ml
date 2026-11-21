@@ -23,9 +23,9 @@ let term names t =
         name
     | Universe 0 -> "Type"
     | Universe i -> "Type " ^ string_of_int i
-    | Empty -> "0"
-    | Unit -> "1"
-    | Star -> "⋆"
+    | Empty -> "Empty"
+    | Unit -> "Unit"
+    | Star -> "star"
     | Pi (a, b) ->
         let (name, used) as x = binder () in
         let result = print (x :: env) 0 b in

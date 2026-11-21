@@ -6,19 +6,25 @@
 %token <string> IDENT
 %token <int> NAT
 %token TYPE ARROW SIGMA IN
+%token EMPTY UNIT STAR
 %token COLON EQUALS LPAREN RPAREN LBRACKET RBRACKET COMMA
 %token NEWLINE EOF
 %token HOLE
 
 %start <Surface.declaration list> file
+%start <Surface.term> expression
 %type <Surface.declaration list> after_decl
 %type <Surface.declaration> declaration
 %type <Surface.body> declaration_body
 %type <Surface.name> identifier
 %type <Surface.term> term application atom
 %type <Surface.name list> list(identifier)
+%type <unit list> nonempty_list(NEWLINE)
 
 %%
+
+expression:
+  | t = term EOF  { t }
 
 file:
   | EOF                              { [] }
@@ -30,7 +36,7 @@ after_decl:
   | NEWLINE ds = file  { ds }
 
 declaration:
-  | name = identifier COLON signature = term NEWLINE
+  | name = identifier COLON signature = term nonempty_list(NEWLINE)
     head = identifier parameters = list(identifier) EQUALS body = declaration_body
       {
         if name.Surface.value <> head.Surface.value then
@@ -63,6 +69,12 @@ application:
       { t }
 
 atom:
+  | EMPTY
+      { located $startpos $endpos Surface.Empty }
+  | UNIT
+      { located $startpos $endpos Surface.Unit }
+  | STAR
+      { located $startpos $endpos Surface.Star }
   | x = IDENT
       { located $startpos $endpos (Surface.Var x) }
   | TYPE

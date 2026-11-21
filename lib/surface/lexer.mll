@@ -17,9 +17,13 @@ let ident = letter (letter | digit | '_' | '\'')*
 
 rule token = parse
   | [' ' '\t']+       { token lexbuf }
+  | "--" [^ '\r' '\n']* { token lexbuf }
   | "\r\n" | '\n'     { Lexing.new_line lexbuf; NEWLINE }
 
   | "Type"            { TYPE }
+  | "Empty"           { EMPTY }
+  | "Unit"            { UNIT }
+  | "star"            { STAR }
   | digit+ as digits  {
       match int_of_string_opt digits with
       | Some n -> NAT n
