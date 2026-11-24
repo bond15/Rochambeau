@@ -46,6 +46,11 @@ let () =
   print_endline "Elaboration tests passed";
 
   List.iter Check.check_declaration [Surface_examples.id; twice; package];
+  (match Check.validate Surface_examples.id with
+   | Ok (Check.Complete def) ->
+       assert (def.name = Surface_examples.id.name);
+       assert ((def.signature, def.body) = elaborate Surface_examples.id)
+   | _ -> failwith "expected a checked definition for id");
   let expect_rejection d =
     match Check.check_declaration d with
     | exception Typecheck.Type_error _ -> ()

@@ -6,7 +6,13 @@ type goal = {
   expected : Syntax.tm;
 }
 
-type status = Complete | Incomplete of goal
+type checked_definition = {
+  name : Surface.name;
+  signature : Syntax.tm;
+  body : Syntax.tm;
+}
+
+type status = Complete of checked_definition | Incomplete of goal
 
 (** The signature must already have been checked to inhabit a universe. *)
 let goal_for_hole ~span ~parameters ~signature =
@@ -31,7 +37,7 @@ let validate d =
       | Surface.Term rhs ->
           let body = Elab.body d.parameters rhs in
           (match Typecheck.check Context.empty body signature with
-           | () -> Ok Complete
+           | () -> Ok (Complete { name = d.name; signature; body })
            | exception Typecheck.Type_error reason -> Error (Body reason))
       | Surface.Hole span ->
           (match goal_for_hole ~span ~parameters:d.parameters ~signature with
@@ -40,6 +46,6 @@ let validate d =
 
 let check_declaration d =
   match validate d with
-  | Ok Complete -> ()
+  | Ok (Complete _) -> ()
   | Ok (Incomplete _) -> raise (Typecheck.Type_error "Declaration has an open goal")
   | Error (Signature reason | Body reason) -> raise (Typecheck.Type_error reason)
