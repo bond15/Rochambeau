@@ -8,6 +8,7 @@ type level = int
 
 type tm =
   | Var of index
+  | Global of string
   | Universe of level
   | Empty
   | Absurd of {

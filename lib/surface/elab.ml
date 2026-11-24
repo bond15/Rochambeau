@@ -1,19 +1,23 @@
 exception Unbound_name of string * Surface.span
 exception Case_error of Surface.span * string
 
-(** Count binders from the occurrence to the nearest declaration of [name]. *)
-let resolve env name span =
+(** Resolve the nearest local binder, then look for a module definition. *)
+let resolve ?(globals = Globals.empty) env name span =
   let rec find index = function
-    | [] -> raise (Unbound_name (name, span))
-    | Some x :: _ when x = name -> index
+    | [] ->
+        (match Globals.lookup name globals with
+         | Some _ -> Syntax.Global name
+         | None -> raise (Unbound_name (name, span)))
+    | Some x :: _ when x = name -> Syntax.Var index
     | _ :: rest -> find (index + 1) rest
   in
   find 0 env
 
-let rec term env (t : Surface.term) : Syntax.tm =
+let rec term ?(globals = Globals.empty) env (t : Surface.term) : Syntax.tm =
+  let term = term ~globals in
   match t.value with
   | Surface.Var x ->
-      Syntax.Var (resolve env x t.span)
+      resolve ~globals env x t.span
   | Surface.Type level ->
       Syntax.Universe level
   | Surface.Empty -> Syntax.Empty
@@ -50,9 +54,10 @@ let rec term env (t : Surface.term) : Syntax.tm =
         | None ->
             raise (Case_error (t.span, "This case needs an 'as z return ...' clause"))
       in
-      case_branches env t.span scrutinee motive branches
+      case_branches ~globals env t.span scrutinee motive branches
 
-and case_branches env span scrutinee motive (branches : Surface.branch list) =
+and case_branches ~globals env span scrutinee motive (branches : Surface.branch list) =
+  let term = term ~globals in
   let open Surface in
   match List.map (fun b -> b.pattern.value, b.body) branches with
   | [] ->
@@ -72,12 +77,12 @@ and case_branches env span scrutinee motive (branches : Surface.branch list) =
   | _ ->
       raise (Case_error (span, "Invalid combination of case branches"))
 
-let signature (d : Surface.declaration) =
-  term [] d.signature
+let signature ?(globals = Globals.empty) (d : Surface.declaration) =
+  term ~globals [] d.signature
 
-let body parameters (rhs : Surface.term) =
+let body ?(globals = Globals.empty) parameters (rhs : Surface.term) =
   let rec bind env = function
-    | [] -> term env rhs
+    | [] -> term ~globals env rhs
     | (x : Surface.name) :: rest ->
         Syntax.Lam (bind (Some x.value :: env) rest)
   in

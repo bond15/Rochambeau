@@ -113,6 +113,61 @@ let () =
     assert (infer package_ctx (unpack (Var 0)) = Fst (Var 0));
     rejects (fun () -> infer package_ctx (unpack (Var 1))));
 
+  test "delta unfolds one global at the root" (fun () ->
+    let globals = Globals.empty
+      |> Globals.add "U" { signature = Universe 0; body = Unit }
+      |> Globals.add "V" { signature = Universe 0; body = Global "U" } in
+    assert (Eval.delta_step ~globals (Global "V") = Some (Global "U"));
+    assert (Eval.delta_step ~globals (Global "U") = Some Unit);
+    assert (Eval.delta_step ~globals (Global "missing") = None);
+    assert (Eval.delta_step ~globals (Lam (Global "U")) = None);
+    assert (Eval.delta_step ~globals Unit = None));
+  test "conversion follows aliases in both directions" (fun () ->
+    let globals = Globals.empty
+      |> Globals.add "U" { signature = u; body = Unit }
+      |> Globals.add "V" { signature = u; body = Global "U" } in
+    assert (Equal.equal ~globals (Global "V") Unit);
+    assert (Equal.equal ~globals Unit (Global "V"));
+    check ~globals empty Star (Global "V");
+    rejects (fun () -> check ~globals empty Unit (Global "V")));
+  test "conversion retries the whole application when arguments differ" (fun () ->
+    let fn = Pi (Unit, Unit) in
+    let globals = Globals.empty
+      |> Globals.add "constant" { signature = fn; body = Lam Star }
+      |> Globals.add "identity" { signature = fn; body = Lam (Var 0) } in
+    let compare_at name = Equal.equal ~globals
+      (App (Global name, Var 0)) (App (Global name, Var 1)) in
+    assert (compare_at "constant");
+    assert (not (compare_at "identity")));
+  test "conversion unfolds the scrutinee of a projection" (fun () ->
+    let globals = Globals.add "p" { signature = Sigma (u, Var 0);
+                                    body = Pair (Unit, Star) } Globals.empty in
+    assert (Equal.equal ~globals (Fst (Global "p")) Unit);
+    assert (Equal.equal ~globals Star (Snd (Global "p"))));
+  test "pair and sum rules expose aliased types" (fun () ->
+    let globals = Globals.empty
+      |> Globals.add "P" { signature = Universe 1; body = package }
+      |> Globals.add "S" { signature = u; body = sum } in
+    let p = Global "P" and s = Global "S" in
+    check ~globals empty (Pair (Unit, Star)) p;
+    let ctx = Context.extend p empty in
+    assert (infer ~globals ctx (Fst (Var 0)) = u);
+    assert (infer ~globals ctx (Snd (Var 0)) = Fst (Var 0));
+    assert (infer ~globals ctx (unpack (Var 0)) = Fst (Var 0));
+    check ~globals empty (Inl Star) s;
+    rejects (fun () -> check ~globals empty (Inr Star) s);
+    let case = Sum_elim { scrutinee = Var 0; motive = Unit;
+                          left_case = Star; right_case = Star } in
+    assert (infer ~globals (Context.extend s empty) case = Unit));
+  test "sort checking and cumulativity expose aliased universes" (fun () ->
+    let globals = Globals.empty
+      |> Globals.add "Small" { signature = Universe 1; body = u }
+      |> Globals.add "Large" { signature = Universe 2; body = Universe 1 } in
+    let small = Global "Small" and large = Global "Large" in
+    let ctx = Context.extend small empty in
+    assert (infer_sort ~globals ctx (Var 0) = 0);
+    check ~globals ctx (Var 0) large;
+    rejects (fun () -> check ~globals (Context.extend large empty) (Var 0) small));
   test "weak-head beta leaves an argument under a lambda unevaluated" (fun () ->
     let argument = App (Lam (Var 0), Star) in
     assert (Eval.whnf (App (Lam (Lam (Var 1)), argument)) = Lam argument));

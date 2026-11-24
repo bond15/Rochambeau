@@ -1,7 +1,7 @@
 exception Diagnostic of Surface.span * string
 
-let check d =
-  match Check.validate d with
+let check ~globals d =
+  match Check.validate ~globals d with
   | Ok status -> status
   | Error (Check.Signature reason) ->
       raise (Diagnostic (d.signature.span,
@@ -33,15 +33,21 @@ let parse_file ~filename source =
   file
 
 let check_module ~on_goal (file : Surface.file) =
-  let process (definitions, open_goals) d =
-    match check d with
-    | Check.Complete def -> (def :: definitions, open_goals)
+  let process (globals, definitions, open_goals) (d : Surface.declaration) =
+    let name = d.name.value in
+    if Option.is_some (Globals.lookup name globals) then
+      raise (Diagnostic (d.name.span, "Duplicate definition: " ^ name));
+
+    match check ~globals d with
+    | Check.Complete def ->
+        let entry = Globals.{ signature = def.signature; body = def.body } in
+        (Globals.add name entry globals, def :: definitions, open_goals)
     | Check.Incomplete goal ->
         on_goal d.name goal;
-        (definitions, open_goals + 1)
+        (globals, definitions, open_goals + 1)
   in
-  let definitions, open_goals =
-    List.fold_left process ([], 0) file.declarations
+  let _, definitions, open_goals =
+    List.fold_left process (Globals.empty, [], 0) file.declarations
   in
   (List.rev definitions, open_goals)
 

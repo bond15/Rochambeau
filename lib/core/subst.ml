@@ -5,7 +5,7 @@ open Syntax
 let map_vars on_var ~cutoff term =
   let rec walk cutoff = function
     | Var k -> on_var cutoff k
-    | (Universe _ | Empty | Unit | Star) as constant -> constant
+    | (Global _ | Universe _ | Empty | Unit | Star) as constant -> constant
     | Absurd { motive; scrutinee } ->
         (* In every motive z.C, Var 0 names z. The scrutinee is outside its scope. *)
         Absurd { motive = walk (cutoff + 1) motive; scrutinee = walk cutoff scrutinee }

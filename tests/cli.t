@@ -17,6 +17,40 @@
            ^^^
   [1]
 
+  $ cat > Demo.ro <<'EOF'
+  > module Demo
+  > one : Unit
+  > one = star
+  > copy : Unit
+  > copy = one
+  > end
+  > EOF
+  $ rochambeau check Demo.ro
+  Checked 2 declarations.
+
+  $ cat > Functions.ro <<'EOF'
+  > module Functions
+  > F : Type
+  > F = Unit → Unit
+  > id : F
+  > id x = x
+  > result : Unit
+  > result = id star
+  > end
+  > EOF
+  $ rochambeau check Functions.ro
+  Checked 3 declarations.
+  $ sed -i 's/id x = x/id x = ?/; /result/d' Functions.ro
+  $ rochambeau check Functions.ro
+  Functions.ro:5:8: Open goal in 'id'
+    id x = ?
+           ^
+  x : Unit
+  ────────
+  ? : Unit
+  Incomplete: 1 open goal.
+  [1]
+
   $ cat > basics.ro <<'EOF'
   > module basics
   > id : (A : Type) → A → A

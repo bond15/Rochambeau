@@ -1,16 +1,33 @@
 open Syntax
 
-let rec fresh names name =
-  if List.mem name names then fresh names (name ^ "'") else name
+module Names = Set.Make (String)
+
+(* Reserve global names before choosing display names for local binders. *)
+let rec collect_globals names = function
+  | Global name -> Names.add name names
+  | Var _ | Universe _ | Empty | Unit | Star -> names
+  | Lam t | Inl t | Inr t | Fst t | Snd t -> collect_globals names t
+  | Pi (a, b) | Sigma (a, b) | App (a, b) | Pair (a, b) | Sum (a, b) ->
+      collect_globals (collect_globals names a) b
+  | Absurd e -> List.fold_left collect_globals names [e.scrutinee; e.motive]
+  | Unit_elim e -> List.fold_left collect_globals names [e.scrutinee; e.motive; e.star_case]
+  | Sum_elim e ->
+      List.fold_left collect_globals names [e.scrutinee; e.motive; e.left_case; e.right_case]
+  | Sigma_elim e -> List.fold_left collect_globals names [e.scrutinee; e.motive; e.pair_case]
+
+let rec fresh globals names name =
+  if Names.mem name globals || List.mem name names then fresh globals names (name ^ "'")
+  else name
 
 (** Render a well-scoped core term. The names are in de Bruijn order. *)
 let term names t =
+  let globals = collect_globals Names.empty t in
   (* Marking a binder when we print a reference to it lets us use A → B
      for a nondependent Pi, including underneath other binders. *)
   let rec print env precedence t =
     let group level s = if level < precedence then "(" ^ s ^ ")" else s in
     let binder () =
-      let name = fresh (List.map fst env) "x" in
+      let name = fresh globals (List.map fst env) "x" in
       (name, ref false)
     in
     let call head args =
@@ -21,6 +38,7 @@ let term names t =
         let name, used = List.nth env i in
         used := true;
         name
+    | Global name -> name
     | Universe 0 -> "Type"
     | Universe i -> "Type " ^ string_of_int i
     | Empty -> "Empty"
@@ -56,10 +74,12 @@ let term names t =
   print (List.map (fun name -> (name, ref false)) names) 0 t
 
 let goal (g : Check.goal) =
+  let globals = List.fold_left (fun acc (_, ty) -> collect_globals acc ty)
+                  (collect_globals Names.empty g.expected) g.locals in
   let rec lines names = function
     | [] -> ["────────"; "? : " ^ term names g.expected]
     | ((param : Surface.name), ty) :: rest ->
-        let name = fresh names param.value in
+        let name = fresh globals names param.value in
         (name ^ " : " ^ term names ty) :: lines (name :: names) rest
   in
   String.concat "\n" (lines [] (List.rev g.locals))

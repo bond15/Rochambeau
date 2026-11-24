@@ -15,12 +15,12 @@ type checked_definition = {
 type status = Complete of checked_definition | Incomplete of goal
 
 (** The signature must already have been checked to inhabit a universe. *)
-let goal_for_hole ~span ~parameters ~signature =
+let goal_for_hole ~globals ~span ~parameters ~signature =
   let rec walk locals expected = function
     | [] ->
         Ok { span; locals; expected }
     | (name : Surface.name) :: rest ->
-        match Eval.whnf expected with
+        match Eval.whnf ~globals expected with
         | Syntax.Pi (domain, codomain) ->
             walk ((name, domain) :: locals) codomain rest
         | _ ->
@@ -28,19 +28,19 @@ let goal_for_hole ~span ~parameters ~signature =
   in
   walk [] signature parameters
 
-let validate d =
-  let signature = Elab.signature d in
-  match Typecheck.infer_sort Context.empty signature with
+let validate ?(globals = Globals.empty) d =
+  let signature = Elab.signature ~globals d in
+  match Typecheck.infer_sort ~globals Context.empty signature with
   | exception Typecheck.Type_error reason -> Error (Signature reason)
   | _ ->
       match d.body with
       | Surface.Term rhs ->
-          let body = Elab.body d.parameters rhs in
-          (match Typecheck.check Context.empty body signature with
+          let body = Elab.body ~globals d.parameters rhs in
+          (match Typecheck.check ~globals Context.empty body signature with
            | () -> Ok (Complete { name = d.name; signature; body })
            | exception Typecheck.Type_error reason -> Error (Body reason))
       | Surface.Hole span ->
-          (match goal_for_hole ~span ~parameters:d.parameters ~signature with
+          (match goal_for_hole ~globals ~span ~parameters:d.parameters ~signature with
            | Ok goal -> Ok (Incomplete goal)
            | Error reason -> Error (Body reason))
 

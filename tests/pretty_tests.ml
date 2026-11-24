@@ -18,4 +18,12 @@ let () =
   assert (show (signature ^ "id = ?") =
           "────────\n? : (x : Type) → x → x");
   assert (Pretty.term ["A"] Syntax.(Pi (Pi (Var 0, Var 1), Var 1)) =
-          "(A → A) → A")
+          "(A → A) → A");
+  assert (Pretty.term [] (Syntax.Global "U") = "U");
+  assert (Pretty.term [] Syntax.(Lam (Global "x")) = "λ x' → x");
+  assert (Pretty.term [] Syntax.(Lam (Pair (Var 0, Global "x"))) =
+          "λ x' → (x' , x)");
+  let span = Surface.{ start_pos = Lexing.dummy_pos; end_pos = Lexing.dummy_pos } in
+  let param = Surface.{ value = "x"; span } in
+  let goal = Check.{ span; locals = [param, Syntax.Unit]; expected = Syntax.Global "x" } in
+  assert (Pretty.goal goal = "x' : Unit\n────────\n? : x")

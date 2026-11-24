@@ -1,9 +1,10 @@
 open Syntax
 
-(** Definitional equality of well-typed terms at a common type in the same context. *)
-let rec equal left right =
-  match Eval.whnf left, Eval.whnf right with
+(* A successful structural comparison settles conversion with both heads folded. *)
+let same_shape equal left right =
+  match left, right with
   | Var i, Var j -> i = j
+  | Global x, Global y when String.equal x y -> true
   | Universe i, Universe j -> i = j
   | Empty, Empty | Unit, Unit | Star, Star -> true
 
@@ -38,3 +39,16 @@ let rec equal left right =
       equal l.scrutinee r.scrutinee && equal l.motive r.motive
       && equal l.pair_case r.pair_case
   | _ -> false
+
+(** Definitional equality of well-typed terms at a common type in the same context. *)
+let rec equal ?(globals = Globals.empty) left right =
+  let left = Eval.whnf left in
+  let right = Eval.whnf right in
+  let equal = equal ~globals in
+  same_shape equal left right ||
+  (* Both sides are in folded WHNF. Any further head step must unfold a global. *)
+  match Eval.step ~globals left, Eval.step ~globals right with
+  | Some left', Some right' -> equal left' right'
+  | Some left', None -> equal left' right
+  | None, Some right' -> equal left right'
+  | None, None -> false

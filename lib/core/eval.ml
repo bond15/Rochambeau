@@ -1,7 +1,17 @@
 open Syntax
 
-(** One call-by-name weak-head step (section 7 of the theory). *)
-let rec step = function
+(** Unfold a global definition once at the root of the term. *)
+let delta_step ~globals = function
+  | Global name ->
+      (match Globals.lookup name globals with
+       | Some definition -> Some definition.body
+       | None -> None)
+  | _ -> None
+
+(** One weak-head step. Supplying globals also permits a head delta-step. *)
+let rec step ?(globals = Globals.empty) term =
+  let step = step ~globals in
+  match term with
   (* Root contractions. The argument and constructor fields are used as written. *)
   | App (Lam body, argument) -> Some (Subst.subst ~body ~argument)
   | Fst (Pair (a, _)) -> Some a
@@ -29,18 +39,19 @@ let rec step = function
       Option.map (fun scrutinee -> Sigma_elim { e with scrutinee }) (step e.scrutinee)
   | Absurd e ->
       Option.map (fun scrutinee -> Absurd { e with scrutinee }) (step e.scrutinee)
+  | Global _ -> delta_step ~globals term
   | Var _ | Universe _ | Empty | Unit | Star | Sum _ | Inl _ | Inr _
   | Sigma _ | Pair _ | Pi _ | Lam _ -> None
 
-let rec whnf term =
-  match step term with
+let rec whnf ?(globals = Globals.empty) term =
+  match step ~globals term with
   | None -> term
-  | Some next -> whnf next
+  | Some next -> whnf ~globals next
 
 (** Compute the full beta-normal form of a well-typed core term. *)
 let rec normalize term =
   match whnf term with
-  | (Var _ | Universe _ | Empty | Unit | Star) as atom -> atom
+  | (Var _ | Global _ | Universe _ | Empty | Unit | Star) as atom -> atom
 
   | Pi (domain, codomain) ->
       Pi (normalize domain, normalize codomain)

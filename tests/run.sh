@@ -13,7 +13,7 @@ ocamllex -q -o "$build_dir/lexer.ml" lib/surface/lexer.mll
 
 set --
 for source in lib/core/syntax.ml lib/core/subst.ml lib/core/context.ml \
-              lib/core/eval.ml lib/core/equal.ml lib/core/typecheck.ml \
+              lib/core/globals.ml lib/core/eval.ml lib/core/equal.ml lib/core/typecheck.ml \
               lib/surface/surface.ml lib/surface/elab.ml lib/surface/check.ml tests/surface_examples.ml \
               "$build_dir/parser.mli" "$build_dir/parser.ml" "$build_dir/lexer.ml" \
               tests/kernel_tests.ml tests/elab_tests.ml tests/parser_tests.ml
