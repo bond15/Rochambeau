@@ -1,5 +1,7 @@
 (cram
- (deps %{bin:rochambeau} ../examples/hole.ro))
+ (deps %{bin:rochambeau}
+       (glob_files ../examples/*.ro)
+       (glob_files ../examples/expected/*.txt)))
 
 (test
  (name pretty_tests)

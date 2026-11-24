@@ -1,0 +1,8 @@
+../examples/hole.ro:3:10: Open goal in 'id'
+  id A x = ?
+           ^
+A : Type
+x : A
+────────
+? : A
+Incomplete: 1 open goal.

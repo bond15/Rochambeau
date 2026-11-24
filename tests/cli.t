@@ -85,16 +85,18 @@
             ^^^^
   [1]
 
-  $ rochambeau check ../examples/hole.ro
-  ../examples/hole.ro:3:10: Open goal in 'id'
-    id A x = ?
-             ^
-  A : Type
-  x : A
-  ────────
-  ? : A
-  Incomplete: 1 open goal.
-  [1]
+  $ for file in ../examples/*.ro; do
+  >   name=$(basename "$file" .ro)
+  >   status=0
+  >   rochambeau check "$file" > actual.txt 2>&1 || status=$?
+  >   diff -u "../examples/expected/$name.txt" actual.txt || exit 1
+  >   expected_status=0
+  >   if [ "$name" = hole ]; then expected_status=1; fi
+  >   if [ "$status" -ne "$expected_status" ]; then
+  >     echo "$name: expected exit $expected_status, got $status"
+  >     exit 1
+  >   fi
+  > done
 
   $ sed -e 's/^module hole$/module filled/' -e 's/= ?/= x/' ../examples/hole.ro > filled.ro
   $ rochambeau check filled.ro

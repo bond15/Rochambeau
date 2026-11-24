@@ -1,0 +1,11 @@
+module poly 
+
+Poly : Type 2
+Poly = Σ[ sh ∈ Type] (sh → Type)
+
+den : Poly → Type → Type
+den p X = Σ[ s ∈ fst p ] (snd p s → X)
+
+
+
+end
