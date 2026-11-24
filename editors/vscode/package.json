@@ -3,14 +3,15 @@
   "publisher": "bond15",
   "displayName": "Rochambeau",
   "description": "Syntax highlighting and file checking for Rochambeau.",
-  "version": "0.1.2",
+  "version": "0.1.6",
   "repository": {
     "type": "git",
     "url": "https://github.com/bond15/Rochambeau.git",
     "directory": "editors/vscode"
   },
   "main": "./extension.js",
-  "files": ["extension.js", "syntaxes/rochambeau.tmLanguage.json"],
+  "activationEvents": ["onLanguage:rochambeau"],
+  "files": ["extension.js", "unicode.json", "syntaxes/rochambeau.tmLanguage.json"],
   "engines": {
     "vscode": "^1.85.0"
   },

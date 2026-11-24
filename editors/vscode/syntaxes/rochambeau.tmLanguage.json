@@ -7,6 +7,14 @@
       "name": "comment.line.double-dash.rochambeau"
     },
     {
+      "match": "(?:case|as|return|of)(?![A-Za-z0-9_'])",
+      "name": "keyword.control.rochambeau"
+    },
+    {
+      "match": "(?:inl|inr|star)(?![A-Za-z0-9_'])",
+      "name": "constant.language.rochambeau"
+    },
+    {
       "comment": "The leading name in a signature or definition: id : ... or id A x = ...",
       "match": "^[ \\t]*([A-Za-z][A-Za-z0-9_']*)(?=[ \\t]*:|(?:[ \\t]+[A-Za-z][A-Za-z0-9_']*)*[ \\t]*=)",
       "captures": {
@@ -35,11 +43,11 @@
       "name": "variable.other.rochambeau"
     },
     {
-      "match": "[:=,]",
+      "match": "[:=,|]",
       "name": "punctuation.separator.rochambeau"
     },
     {
-      "match": "[()\\[\\]]",
+      "match": "[(){}\\[\\]]",
       "name": "punctuation.section.rochambeau"
     }
   ]

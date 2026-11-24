@@ -2,6 +2,7 @@ const vscode = require('vscode');
 const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const unicode = require('./unicode.json');
 
 function checkerFor(uri) {
   const root = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
@@ -27,6 +28,24 @@ function escapeHtml(text) {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+const unicodeProvider = {
+  provideCompletionItems(document, position) {
+    const beforeCursor = document.lineAt(position.line).text.slice(0, position.character);
+    const match = beforeCursor.match(/\\[A-Za-z]*$/);
+    if (!match) return [];
+
+    const start = position.translate(0, -match[0].length);
+    const range = new vscode.Range(start, position);
+    return Object.entries(unicode).map(([name, symbol]) => {
+      const item = new vscode.CompletionItem('\\' + name, vscode.CompletionItemKind.Text);
+      item.detail = symbol;
+      item.insertText = symbol;
+      item.range = range;
+      return item;
+    });
+  }
+};
+
 function activate(context) {
   let panel;
   let run;
@@ -43,6 +62,7 @@ function activate(context) {
   }
 
   context.subscriptions.push(
+    vscode.languages.registerCompletionItemProvider('rochambeau', unicodeProvider, '\\'),
     vscode.workspace.onDidChangeTextDocument(({ document }) => {
       if (result && !result.edited && result.uri === document.uri.toString() &&
           result.version !== document.version) {
