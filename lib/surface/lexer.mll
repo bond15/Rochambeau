@@ -32,6 +32,8 @@ rule token = parse
   | "of"              { OF }
   | "as"              { AS }
   | "return"          { RETURN }
+  | "module"          { MODULE }
+  | "end"             { END }
   | digit+ as digits  {
       match int_of_string_opt digits with
       | Some n -> NAT n

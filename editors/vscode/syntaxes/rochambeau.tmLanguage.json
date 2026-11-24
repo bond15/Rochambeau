@@ -7,7 +7,7 @@
       "name": "comment.line.double-dash.rochambeau"
     },
     {
-      "match": "(?:case|as|return|of)(?![A-Za-z0-9_'])",
+      "match": "(?:module|end|case|as|return|of)(?![A-Za-z0-9_'])",
       "name": "keyword.control.rochambeau"
     },
     {

@@ -11,11 +11,12 @@
 %token CASE OF AS RETURN LBRACE RBRACE BAR
 %token COLON EQUALS LPAREN RPAREN LBRACKET RBRACKET COMMA
 %token NEWLINE EOF
+%token MODULE END
 %token HOLE
 
-%start <Surface.declaration list> file
+%start <Surface.file> file
 %start <Surface.term> expression
-%type <Surface.declaration list> after_decl
+%type <Surface.declaration list> module_body
 %type <Surface.declaration> declaration
 %type <Surface.body> declaration_body
 %type <Surface.name> identifier
@@ -34,13 +35,13 @@ expression:
   | t = term EOF  { t }
 
 file:
-  | EOF                              { [] }
-  | NEWLINE ds = file                { ds }
-  | d = declaration ds = after_decl  { d :: ds }
+  | line_breaks MODULE module_name = identifier declarations = module_body END line_breaks EOF
+      { Surface.{ module_name; declarations } }
 
-after_decl:
-  | EOF                { [] }
-  | NEWLINE ds = file  { ds }
+module_body:
+  | /* empty */                                      { [] }
+  | NEWLINE ds = module_body                         { ds }
+  | NEWLINE d = declaration ds = module_body         { d :: ds }
 
 declaration:
   | name = identifier COLON signature = term nonempty_list(NEWLINE)

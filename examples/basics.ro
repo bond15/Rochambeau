@@ -1,3 +1,4 @@
+module basics
 id : (A : Type) → A → A
 id A x = x
 
@@ -28,3 +29,4 @@ swap A B s = case s as z return B + A of {
 -- For a pair (A , x), the return type fst z reduces to A.
 unpack : (p : Σ[ A ∈ Type ] A) → fst p
 unpack p = case p as z return fst z of { (A , x) → x }
+end

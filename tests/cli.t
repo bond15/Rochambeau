@@ -1,4 +1,5 @@
   $ cat > basics.ro <<'EOF'
+  > module basics
   > id : (A : Type) → A → A
   > id A x = x
   > --
@@ -7,31 +8,32 @@
   > --
   > package : (A : Type) → A → Σ[ X ∈ Type ] X
   > package A x = (A , x)
+  > end
   > EOF
   $ rochambeau check basics.ro
   Checked 3 declarations.
 
-  $ printf '%s\r\n' '-- standalone' 'UnitTest : Unit -- signature' '-- before definition' > unit.ro
-  $ printf '%s' 'UnitTest = star-- trailing comment at EOF' >> unit.ro
+  $ printf '%s\r\n' 'module unit' '-- standalone' 'UnitTest : Unit -- signature' '-- before definition' > unit.ro
+  $ printf '%b' 'UnitTest = star\r\nend-- trailing comment at EOF' >> unit.ro
   $ rochambeau check unit.ro
   Checked 1 declaration.
 
-  $ printf 'one : Unit\none = ?\n\nzero : Empty\nzero = ?\n' > primitive-goals.ro
-  $ rochambeau check primitive-goals.ro 2>goals
+  $ printf 'module primitive_goals\none : Unit\none = ?\n\nzero : Empty\nzero = ?\nend\n' > primitive_goals.ro
+  $ rochambeau check primitive_goals.ro 2>goals
   [1]
   $ grep '^? : ' goals
   ? : Unit
   ? : Empty
 
-  $ printf '%s\n' 'start : Empty' '-- star inhabits Unit' 'start = star' > empty.ro
+  $ printf '%s\n' 'module empty' 'start : Empty' '-- star inhabits Unit' 'start = star' 'end' > empty.ro
   $ rochambeau check empty.ro
-  empty.ro:3:9: error while checking the body of 'start': Type mismatch
+  empty.ro:4:9: error while checking the body of 'start': Type mismatch
     start = star
             ^^^^
   [1]
 
   $ rochambeau check ../examples/hole.ro
-  ../examples/hole.ro:2:10: Open goal in 'id'
+  ../examples/hole.ro:3:10: Open goal in 'id'
     id A x = ?
              ^
   A : Type
@@ -41,72 +43,72 @@
   Incomplete: 1 open goal.
   [1]
 
-  $ sed 's/= ?/= x/' ../examples/hole.ro > filled.ro
+  $ sed -e 's/^module hole$/module filled/' -e 's/= ?/= x/' ../examples/hole.ro > filled.ro
   $ rochambeau check filled.ro
   Checked 1 declaration.
 
-  $ printf 'one : Type\none = ?\n\ntwo : Type\ntwo = ?\n' > two.ro
+  $ printf 'module two\none : Type\none = ?\n\ntwo : Type\ntwo = ?\nend\n' > two.ro
   $ rochambeau check two.ro 2>goals
   [1]
   $ tail -1 goals
   Incomplete: 2 open goals.
 
-  $ printf 'bad : Type Type\nbad = ?\n' > bad-goal.ro
-  $ rochambeau check bad-goal.ro 2>diagnostic
+  $ printf 'module bad_goal\nbad : Type Type\nbad = ?\nend\n' > bad_goal.ro
+  $ rochambeau check bad_goal.ro 2>diagnostic
   [1]
   $ head -1 diagnostic
-  bad-goal.ro:1:7: error while checking the signature of 'bad': Application requires a function
+  bad_goal.ro:2:7: error while checking the signature of 'bad': Application requires a function
 
-  $ printf 'bad : Type\nbad x = ?\n' > extra.ro
+  $ printf 'module extra\nbad : Type\nbad x = ?\nend\n' > extra.ro
   $ rochambeau check extra.ro 2>diagnostic
   [1]
   $ head -1 diagnostic
-  extra.ro:2:9: error while checking the body of 'bad': No function parameter in the signature for x
+  extra.ro:3:9: error while checking the body of 'bad': No function parameter in the signature for x
 
-  $ printf 'bad : (A : Type) → A\nbad A = (A , ?)\n' > nested.ro
+  $ printf 'module nested\nbad : (A : Type) → A\nbad A = (A , ?)\nend\n' > nested.ro
   $ rochambeau check nested.ro 2>diagnostic
   [1]
   $ head -1 diagnostic
-  nested.ro:2:14: Syntax error
+  nested.ro:3:14: Syntax error
 
-  $ sed 's/(A , x)/(A , A)/' basics.ro > bad.ro
+  $ sed -e 's/^module basics$/module bad/' -e 's/(A , x)/(A , A)/' basics.ro > bad.ro
   $ rochambeau check bad.ro
-  bad.ro:8:15: error while checking the body of 'package': Type mismatch
+  bad.ro:9:15: error while checking the body of 'package': Type mismatch
     package A x = (A , A)
                   ^^^^^^^
   [1]
 
-  $ printf 'id : (A : Type) → B\nid A = A\n' > unbound.ro
+  $ printf 'module unbound\nid : (A : Type) → B\nid A = A\nend\n' > unbound.ro
   $ rochambeau check unbound.ro
-  unbound.ro:1:19: Unbound name: B
+  unbound.ro:2:19: Unbound name: B
     id : (A : Type) → B
                       ^
   [1]
 
-  $ printf 'bad : Type Type\nbad = Type\n' > signature.ro
+  $ printf 'module signature\nbad : Type Type\nbad = Type\nend\n' > signature.ro
   $ rochambeau check signature.ro
-  signature.ro:1:7: error while checking the signature of 'bad': Application requires a function
+  signature.ro:2:7: error while checking the signature of 'bad': Application requires a function
     bad : Type Type
           ^^^^^^^^^
   [1]
 
-  $ printf 'a : Type 1\nb = Type\n' > names.ro
+  $ printf 'module names\na : Type 1\nb = Type\nend\n' > names.ro
   $ rochambeau check names.ro
-  names.ro:2:1: Expected definition of 'a', found 'b'
+  names.ro:3:1: Expected definition of 'a', found 'b'
     b = Type
     ^
   [1]
 
-  $ printf 'a : Type @\n' > token.ro
+  $ printf 'module token\na : Type @\nend\n' > token.ro
   $ rochambeau check token.ro
-  token.ro:1:10: Unexpected character
+  token.ro:2:10: Unexpected character
     a : Type @
              ^
   [1]
 
-  $ printf 'a : Type →' > syntax.ro
+  $ printf 'module syntax\na : Type →\nend\n' > syntax.ro
   $ rochambeau check syntax.ro
-  syntax.ro:1:11: Syntax error
+  syntax.ro:2:11: Syntax error
     a : Type →
               ^
   [1]

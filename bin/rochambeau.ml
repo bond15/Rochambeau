@@ -50,7 +50,7 @@ let check_file filename =
   Lexing.set_filename input filename;
   let report span message = show_diagnostic source span message; 1 in
   try
-    let declarations = Parser.file Lexer.token input in
+    let { Surface.declarations; _ } = Parser.file Lexer.token input in
     let open_goals = List.fold_left (fun count d ->
       match check d with
       | Check.Complete -> count

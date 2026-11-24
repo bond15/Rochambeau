@@ -1,14 +1,17 @@
 open Surface
 
 (* Hand-built AST for:
+   module id
    id : (A : Type) → A → A
    id A x = x
+   end
 
    Lexing.position counts bytes, including the three bytes of each arrow. *)
 let id : declaration =
   let pos byte =
-    let line, bol = if byte < 28 then 1, 0 else 2, 28 in
-    { Lexing.pos_fname = "id.ro"; pos_lnum = line; pos_bol = bol; pos_cnum = byte }
+    let header = String.length "module id\n" in
+    let line, bol = if byte < 28 then 2, header else 3, header + 28 in
+    { Lexing.pos_fname = "id.ro"; pos_lnum = line; pos_bol = bol; pos_cnum = header + byte }
   in
   let span first last = { start_pos = pos first; end_pos = pos last } in
   let at first last value = { value; span = span first last } in

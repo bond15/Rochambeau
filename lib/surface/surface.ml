@@ -54,3 +54,8 @@ type declaration = {
   body : body;
   span : span;
 }
+
+type file = {
+  module_name : name;
+  declarations : declaration list;
+}

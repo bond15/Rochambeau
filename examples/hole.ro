@@ -1,2 +1,4 @@
+module hole
 id : (A : Type) → A → A
 id A x = ?
+end

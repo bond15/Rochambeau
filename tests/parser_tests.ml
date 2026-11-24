@@ -1,7 +1,9 @@
-let parse source =
+let parse_file source =
   let input = Lexing.from_string source in
   Lexing.set_filename input "id.ro";
   Parser.file Lexer.token input
+
+let parse body = (parse_file ("module id\n" ^ body ^ "\nend")).declarations
 
 let parse_expression source =
   let input = Lexing.from_string source in
@@ -21,6 +23,13 @@ let () =
 
 let () =
   let id = "id : (A : Type) → A → A\nid A x = x" in
+  let empty = parse_file "-- comment\nmodule moduleName\n\nend -- done" in
+  assert (empty.module_name.value = "moduleName" && empty.declarations = []);
+  List.iter (fun source ->
+    match parse_file source with
+    | exception Parser.Error -> ()
+    | _ -> failwith ("accepted malformed file: " ^ source))
+    [""; id; "module Foo\n"; "module Foo\nend\nmodule Bar\nend"];
   assert (parse id = [Surface_examples.id]);
   assert (parse (id ^ "\n") = [Surface_examples.id]);
 

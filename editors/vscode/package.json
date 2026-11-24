@@ -3,7 +3,7 @@
   "publisher": "bond15",
   "displayName": "Rochambeau",
   "description": "Syntax highlighting and file checking for Rochambeau.",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "repository": {
     "type": "git",
     "url": "https://github.com/bond15/Rochambeau.git",

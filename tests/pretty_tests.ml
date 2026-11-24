@@ -1,5 +1,6 @@
 let show source =
-  match Parser.file Lexer.token (Lexing.from_string source) with
+  let input = Lexing.from_string ("module id\n" ^ source ^ "\nend") in
+  match (Parser.file Lexer.token input).declarations with
   | [declaration] ->
       (match Check.validate declaration with
        | Ok (Incomplete goal) -> Pretty.goal goal
