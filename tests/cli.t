@@ -1,3 +1,22 @@
+  $ mkdir modules
+  $ printf 'module Foo\nend\n' > modules/Foo.ro
+  $ rochambeau check modules/Foo.ro
+  Checked 0 declarations.
+
+  $ printf 'module Bar\nend\n' > modules/Foo.ro
+  $ rochambeau check modules/Foo.ro
+  modules/Foo.ro:1:8: Expected module Foo for Foo.ro, found Bar
+    module Bar
+           ^^^
+  [1]
+
+  $ printf 'module foo\nend\n' > modules/Foo.ro
+  $ rochambeau check modules/Foo.ro
+  modules/Foo.ro:1:8: Expected module Foo for Foo.ro, found foo
+    module foo
+           ^^^
+  [1]
+
   $ cat > basics.ro <<'EOF'
   > module basics
   > id : (A : Type) → A → A

@@ -50,7 +50,13 @@ let check_file filename =
   Lexing.set_filename input filename;
   let report span message = show_diagnostic source span message; 1 in
   try
-    let { Surface.declarations; _ } = Parser.file Lexer.token input in
+    let { Surface.module_name; declarations } = Parser.file Lexer.token input in
+    let basename = Filename.basename filename in
+    let expected = Filename.remove_extension basename in
+    if not (String.equal module_name.value expected) then
+      raise (Diagnostic (module_name.span,
+        Printf.sprintf "Expected module %s for %s, found %s"
+          expected basename module_name.value));
     let open_goals = List.fold_left (fun count d ->
       match check d with
       | Check.Complete -> count
