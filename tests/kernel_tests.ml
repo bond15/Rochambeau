@@ -142,8 +142,24 @@ let () =
     assert (Eval.step (cases (Inr Star)) = Some (Inl Star)));
   test "definitional equality compares under binders" (fun () ->
     assert (Equal.equal (Pi (Unit, App (Lam Unit, Var 0))) (Pi (Unit, Unit))));
-  test "function and pair eta are absent" (fun () ->
-    assert (not (Equal.equal (Lam (App (Var 1, Var 0))) (Var 0)));
+  test "function eta compares a neutral function in either order" (fun () ->
+    let f = Var 0 in
+    let expanded = Lam (App (Var 1, Var 0)) in
+    assert (Equal.equal expanded f);
+    assert (Equal.equal f expanded));
+  test "function eta preserves free variables under nested binders" (fun () ->
+    (* For f : Unit -> Unit -> Unit, compare f with both orders of x and y. *)
+    let expanded = Lam (Lam (App (App (Var 2, Var 1), Var 0))) in
+    let swapped = Lam (Lam (App (App (Var 2, Var 0), Var 1))) in
+    assert (Equal.equal expanded (Var 0));
+    assert (not (Equal.equal swapped (Var 0))));
+  test "type checking uses function eta in a type family argument" (fun () ->
+    (* F : (Unit -> Unit) -> U0, f : Unit -> Unit, x : F f. *)
+    let fn = Pi (Unit, Unit) in
+    let ctx = empty |> Context.extend (Pi (fn, u)) |> Context.extend fn
+                    |> Context.extend (App (Var 1, Var 0)) in
+    check ctx (Var 0) (App (Var 2, Lam (App (Var 2, Var 0)))));
+  test "pair eta is absent" (fun () ->
     assert (not (Equal.equal (Pair (Fst (Var 0), Snd (Var 0))) (Var 0))));
   test "check accepts a definitionally equal expected type" (fun () ->
     check empty Star (Unit_elim { scrutinee = Star; motive = u; star_case = Unit }));

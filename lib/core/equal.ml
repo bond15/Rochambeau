@@ -12,6 +12,11 @@ let rec equal left right =
   | Sigma (a, b), Sigma (a', b') ->
       equal a a' && equal b b'
   | Lam body, Lam body' -> equal body body'
+  (* Function eta: compare the body with f applied to the fresh bound variable.
+     Shift f under the binder so Var 0 cannot capture its free variables. *)
+  | Lam body, f | f, Lam body ->
+      let f_under_binder = Subst.shift ~by:1 ~cutoff:0 f in
+      equal body (App (f_under_binder, Var 0))
 
   | Sum (a, b), Sum (a', b')
   | Pair (a, b), Pair (a', b')

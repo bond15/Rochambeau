@@ -37,9 +37,8 @@ binary coproducts:
   \Sigma(x:A).B,\qquad \Pi(x:A).B.
 \]
 Types and terms share one raw syntax.  A term $A$ is a type when it inhabits
-some universe $\U_i$.  The theory contains only the beta rules stated below as
-primitive definitional computation rules.  In particular, V0 has no
-definitional $\Pi$-eta or $\Sigma$-eta rule.
+some universe $\U_i$.  Definitional equality includes the beta rules below
+and function $\eta$.
 
 \section{Raw syntax}
 
@@ -271,7 +270,11 @@ form.  An $\absurd$ term whose scrutinee is neutral remains neutral.
   \Gamma\vdash (\lambda x.t)\,a
   \equiv t[a/x]:B[a/x].
 \]
-No definitional function eta rule is assumed.
+For $\Gamma\vdash f:\Pi(x:A).B$ and $x$ fresh for $\Gamma$ and $f$,
+function $\eta$ gives
+\[
+  \Gamma\vdash (\lambda x.f\,x) \equiv f : \Pi(x:A).B.
+\]
 
 \paragraph{Dependent pairs.}
 \begin{align*}
@@ -332,7 +335,7 @@ $\lambda x.((\lambda y.y)\,a) \equiv \lambda x.a$ at type $\one\to\one$.
 Definitional equality is the least typed equivalence relation that
 
 \begin{itemize}
-  \item contains alpha-equivalence and the beta equations above;
+  \item contains alpha-equivalence, the beta equations above, and function $\eta$;
   \item is a congruence for every term constructor;
   \item is stable under weakening and capture-avoiding substitution; and
   \item respects conversion and universe cumulativity.
@@ -340,7 +343,7 @@ Definitional equality is the least typed equivalence relation that
 
 There is no equality type in V0.  Consequently, definitional equality is a
 metatheoretic judgment decided by the kernel, not an internally expressible
-proposition.  V0 assumes no definitional eta principles, proof irrelevance, or
+proposition.  V0 assumes no definitional pair eta, proof irrelevance, or
 equality reflection.
 
 \section{Derived notation}
