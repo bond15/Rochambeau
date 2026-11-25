@@ -46,6 +46,17 @@ let rec term ?(globals = Globals.empty) env (t : Surface.term) : Syntax.tm =
       Syntax.Inl (term env a)
   | Surface.Inr b ->
       Syntax.Inr (term env b)
+  | Surface.Id (ty, lhs, rhs) ->
+      Syntax.Id (term env ty, term env lhs, term env rhs)
+  | Surface.Refl endpoint ->
+      Syntax.Refl (term env endpoint)
+  | Surface.J { scrutinee; endpoint_name; proof_name; motive; refl_case } ->
+      let motive_env = Some proof_name.value :: Some endpoint_name.value :: env in
+      Syntax.J {
+        scrutinee = term env scrutinee;
+        motive = term motive_env motive;
+        refl_case = term env refl_case;
+      }
   | Surface.Case { scrutinee; motive; branches } ->
       let scrutinee = term env scrutinee in
       let motive =

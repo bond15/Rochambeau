@@ -8,6 +8,7 @@
 %token TYPE ARROW SIGMA IN
 %token EMPTY UNIT STAR
 %token FST SND INL INR LAMBDA PLUS
+%token ID REFL J
 %token CASE OF AS RETURN LBRACE RBRACE BAR
 %token COLON EQUALS LPAREN RPAREN LBRACKET RBRACKET COMMA
 %token NEWLINE EOF
@@ -104,6 +105,16 @@ application:
       { t }
 
 atom:
+  | ID ty = atom lhs = atom rhs = atom
+      { located $startpos $endpos (Surface.Id (ty, lhs, rhs)) }
+  | REFL endpoint = atom
+      { located $startpos $endpos (Surface.Refl endpoint) }
+  | J p = term AS y = identifier q = identifier RETURN motive = term
+    OF LBRACE line_breaks d = term line_breaks RBRACE
+      { located $startpos $endpos (Surface.J {
+          scrutinee = p; endpoint_name = y; proof_name = q;
+          motive; refl_case = d
+        }) }
   | CASE scrutinee = term motive = case_motive OF LBRACE line_breaks
     branches = case_branches RBRACE
       { located $startpos $endpos (Surface.Case { scrutinee; motive; branches }) }

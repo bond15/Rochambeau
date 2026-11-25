@@ -45,6 +45,17 @@ let map_vars on_var ~cutoff term =
     (* Inside the body, Var 0 refers to this lambda's argument. *)
     | Lam body -> Lam (walk (cutoff + 1) body)
     | App (f, arg) -> App (walk cutoff f, walk cutoff arg)
+    | Id (ty, lhs, rhs) ->
+        Id (walk cutoff ty, walk cutoff lhs, walk cutoff rhs)
+    | Refl endpoint ->
+        Refl (walk cutoff endpoint)
+    | J { motive; refl_case; scrutinee } ->
+        (* The motive binds the endpoint y (Var 1) and the proof q (Var 0). *)
+        J {
+          motive = walk (cutoff + 2) motive;
+          refl_case = walk cutoff refl_case;
+          scrutinee = walk cutoff scrutinee;
+        }
   in
   walk cutoff term
 

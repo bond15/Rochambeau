@@ -6,9 +6,11 @@ module Names = Set.Make (String)
 let rec collect_globals names = function
   | Global name -> Names.add name names
   | Var _ | Universe _ | Empty | Unit | Star -> names
-  | Lam t | Inl t | Inr t | Fst t | Snd t -> collect_globals names t
+  | Refl t | Lam t | Inl t | Inr t | Fst t | Snd t -> collect_globals names t
   | Pi (a, b) | Sigma (a, b) | App (a, b) | Pair (a, b) | Sum (a, b) ->
       collect_globals (collect_globals names a) b
+  | Id (ty, lhs, rhs) -> List.fold_left collect_globals names [ty; lhs; rhs]
+  | J e -> List.fold_left collect_globals names [e.scrutinee; e.motive; e.refl_case]
   | Absurd e -> List.fold_left collect_globals names [e.scrutinee; e.motive]
   | Unit_elim e -> List.fold_left collect_globals names [e.scrutinee; e.motive; e.star_case]
   | Sum_elim e ->
@@ -65,6 +67,16 @@ let term names t =
     | Inr b -> call "inr" [b]
     | Fst p -> call "fst" [p]
     | Snd p -> call "snd" [p]
+    | Id (ty, lhs, rhs) -> call "Id" [ty; lhs; rhs]
+    | Refl endpoint -> call "refl" [endpoint]
+    | J e ->
+        let names = List.map fst env in
+        let y = fresh globals names "y" in
+        let q = fresh globals (y :: names) "q" in
+        let motive_env = (q, ref false) :: (y, ref false) :: env in
+        group 2 (Printf.sprintf "J %s as %s %s return %s of { %s }"
+          (print env 0 e.scrutinee) y q (print motive_env 0 e.motive)
+          (print env 0 e.refl_case))
     (* Show motive and branch binders explicitly in core eliminators. *)
     | Absurd e -> call "absurd" [e.scrutinee; Lam e.motive]
     | Unit_elim e -> call "unit-elim" [e.scrutinee; Lam e.motive; e.star_case]

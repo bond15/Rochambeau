@@ -8,6 +8,11 @@ let branch_type ~binders motive constructor =
   let body = Subst.shift ~by:binders ~cutoff:1 motive in
   Subst.subst ~body ~argument:constructor
 
+let instantiate_j motive ~endpoint ~proof =
+  let proof_under_y = Subst.shift ~by:1 ~cutoff:0 proof in
+  let body = Subst.subst ~body:motive ~argument:proof_under_y in
+  Subst.subst ~body ~argument:endpoint
+
 let cumulative ~globals actual expected =
   match Eval.whnf ~globals actual with
   | Universe i ->
@@ -54,6 +59,26 @@ let rec infer ?(globals = Globals.empty) ctx = function
       (match Eval.whnf ~globals (infer ~globals ctx p) with
        | Sigma (_, b) -> Subst.subst ~body:b ~argument:(Fst p)
        | _ -> raise (Type_error "snd requires a dependent pair"))
+  | Id (ty, lhs, rhs) ->
+      let level = infer_sort ~globals ctx ty in
+      check ~globals ctx lhs ty;
+      check ~globals ctx rhs ty;
+      Universe level
+  | Refl endpoint ->
+      let ty = infer ~globals ctx endpoint in
+      Id (ty, endpoint, endpoint)
+  | J { motive; refl_case; scrutinee } ->
+      (match Eval.whnf ~globals (infer ~globals ctx scrutinee) with
+       | Id (ty, lhs, rhs) ->
+           let ctx_y = Context.extend ty ctx in
+           let under_y = Subst.shift ~by:1 ~cutoff:0 in
+           let proof_ty = Id (under_y ty, under_y lhs, Var 0) in
+           let ctx_yq = Context.extend proof_ty ctx_y in
+           ignore (infer_sort ~globals ctx_yq motive);
+           check ~globals ctx refl_case
+             (instantiate_j motive ~endpoint:lhs ~proof:(Refl lhs));
+           instantiate_j motive ~endpoint:rhs ~proof:scrutinee
+       | _ -> raise (Type_error "J requires an identity proof"))
   | Absurd { motive; scrutinee } ->
       check ~globals ctx scrutinee Empty;
       ignore (infer_sort ~globals (Context.extend Empty ctx) motive);
@@ -89,6 +114,14 @@ let rec infer ?(globals = Globals.empty) ctx = function
 (** Check a term against a well-formed expected type in the given context. *)
 and check ?(globals = Globals.empty) ctx term expected =
   match term with
+  | Refl endpoint ->
+      (match Eval.whnf ~globals expected with
+       | Id (ty, lhs, rhs) ->
+           check ~globals ctx endpoint ty;
+           if not (Equal.equal ~globals endpoint lhs
+                   && Equal.equal ~globals endpoint rhs) then
+             raise (Type_error "refl endpoint must match both sides")
+       | _ -> raise (Type_error "refl requires an identity type"))
   | Lam _ | Pair _ | Inl _ | Inr _ ->
       (match term, Eval.whnf ~globals expected with
        | Lam body, Pi (domain, codomain) ->

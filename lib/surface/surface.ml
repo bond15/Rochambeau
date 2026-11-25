@@ -30,6 +30,15 @@ and term_node =
   | Sum of term * term             (* A + B *)
   | Inl of term                    (* inl a *)
   | Inr of term                    (* inr b *)
+  | Id of term * term * term
+  | Refl of term
+  | J of {
+      scrutinee : term;
+      endpoint_name : name;
+      proof_name : name;
+      motive : term;
+      refl_case : term;
+    }
   | Case of {
       scrutinee : term;
       motive : (name * term) option;  (* as z return P, with z bound in P *)

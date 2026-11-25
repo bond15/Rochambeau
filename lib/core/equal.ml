@@ -38,6 +38,13 @@ let same_shape equal left right =
   | Sigma_elim l, Sigma_elim r ->
       equal l.scrutinee r.scrutinee && equal l.motive r.motive
       && equal l.pair_case r.pair_case
+  | Id (ty, lhs, rhs), Id (ty', lhs', rhs') ->
+      equal ty ty' && equal lhs lhs' && equal rhs rhs'
+  | Refl x, Refl y -> equal x y
+  | J l, J r ->
+      equal l.scrutinee r.scrutinee
+      && equal l.motive r.motive
+      && equal l.refl_case r.refl_case
   | _ -> false
 
 (** Definitional equality of well-typed terms at a common type in the same context. *)

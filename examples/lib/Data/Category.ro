@@ -1,0 +1,53 @@
+module Category
+
+record Category : Type 2
+  Obj : Type 1
+  Hom : Obj → Obj → Type
+  id : (A : Obj) → Hom A A
+  comp : (A : Obj) → (B : Obj) → (C : Obj) → Hom B C → Hom A B → Hom A C
+
+  leftId : (A : Obj) → (B : Obj) → (f : Hom A B) → Id (Hom A B) (comp A B B (id B) f) f
+  rightId : (A : Obj) → (B : Obj) → (f : Hom A B) → Id (Hom A B) (comp A A B f (id A)) f
+  assoc : (A : Obj) → (B : Obj) → (C : Obj) → (D : Obj) → (f : Hom A B) → (g : Hom B C) → (h : Hom C D) → Id (Hom A D) (comp A C D h (comp A B C g f)) (comp A B D (comp B C D h g) f)
+end
+
+pointHom : Unit → Unit → Type
+pointHom A B = Unit
+
+pointId : (A : Unit) → pointHom A A
+pointId A = star
+
+pointComp : (A : Unit) → (B : Unit) → (C : Unit) → pointHom B C → pointHom A B → pointHom A C
+pointComp A B C g f = star
+
+pointUnitLaw : (A : Unit) → (B : Unit) → (f : pointHom A B) → Id Unit star f
+pointUnitLaw A B f = case f as u return Id Unit star u of { star → refl star }
+
+pointAssoc : (A : Unit) → (B : Unit) → (C : Unit) → (D : Unit) → (f : Unit) → (g : Unit) → (h : Unit) → Id Unit star star
+pointAssoc A B C D f g h = refl star
+
+terminal : Category
+terminal = (Unit , (pointHom , (pointId , (pointComp , (pointUnitLaw , (pointUnitLaw , pointAssoc))))))
+
+functionHom : Type → Type → Type
+functionHom A B = A → B
+
+functionId : (A : Type) → A → A
+functionId A x = x
+
+functionComp : (A : Type) → (B : Type) → (C : Type) → (B → C) → (A → B) → A → C
+functionComp A B C g f x = g (f x)
+
+functionLeftId : (A : Type) → (B : Type) → (f : A → B) → Id (A → B) (functionComp A B B (functionId B) f) f
+functionLeftId A B f = refl f
+
+functionRightId : (A : Type) → (B : Type) → (f : A → B) → Id (A → B) (functionComp A A B f (functionId A)) f
+functionRightId A B f = refl f
+
+functionAssoc : (A : Type) → (B : Type) → (C : Type) → (D : Type) → (f : A → B) → (g : B → C) → (h : C → D) → Id (A → D) (functionComp A C D h (functionComp A B C g f)) (functionComp A B D (functionComp B C D h g) f)
+functionAssoc A B C D f g h = refl (λ x → h (g (f x)))
+
+Set : Category
+Set = (Type , (functionHom , (functionId , (functionComp , (functionLeftId , (functionRightId , functionAssoc))))))
+
+end

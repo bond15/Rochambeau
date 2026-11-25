@@ -28,6 +28,9 @@ rule token = parse
   | "snd"             { SND }
   | "inl"             { INL }
   | "inr"             { INR }
+  | "Id"              { ID }
+  | "refl"            { REFL }
+  | "J"               { J }
   | "case"            { CASE }
   | "of"              { OF }
   | "as"              { AS }

@@ -16,6 +16,7 @@ let rec step ?(globals = Globals.empty) term =
   | App (Lam body, argument) -> Some (Subst.subst ~body ~argument)
   | Fst (Pair (a, _)) -> Some a
   | Snd (Pair (_, b)) -> Some b
+  | J { scrutinee = Refl _; refl_case; _ } -> Some refl_case
   | Unit_elim { scrutinee = Star; star_case; _ } -> Some star_case
   | Sum_elim { scrutinee = Inl argument; left_case; _ } ->
       Some (Subst.subst ~body:left_case ~argument)
@@ -39,9 +40,11 @@ let rec step ?(globals = Globals.empty) term =
       Option.map (fun scrutinee -> Sigma_elim { e with scrutinee }) (step e.scrutinee)
   | Absurd e ->
       Option.map (fun scrutinee -> Absurd { e with scrutinee }) (step e.scrutinee)
+  | J e ->
+      Option.map (fun scrutinee -> J { e with scrutinee }) (step e.scrutinee)
   | Global _ -> delta_step ~globals term
   | Var _ | Universe _ | Empty | Unit | Star | Sum _ | Inl _ | Inr _
-  | Sigma _ | Pair _ | Pi _ | Lam _ -> None
+  | Sigma _ | Pair _ | Pi _ | Lam _ | Id _ | Refl _ -> None
 
 let rec whnf ?(globals = Globals.empty) term =
   match step ~globals term with
@@ -90,5 +93,16 @@ let rec normalize term =
   | Absurd { motive; scrutinee } ->
       Absurd {
         motive = normalize motive;
+        scrutinee = normalize scrutinee;
+      }
+
+  | Id (ty, lhs, rhs) ->
+      Id (normalize ty, normalize lhs, normalize rhs)
+  | Refl endpoint ->
+      Refl (normalize endpoint)
+  | J { motive; refl_case; scrutinee } ->
+      J {
+        motive = normalize motive;
+        refl_case = normalize refl_case;
         scrutinee = normalize scrutinee;
       }

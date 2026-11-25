@@ -24,4 +24,10 @@ and p q = ifThenElse Bool p q false
 or : Bool → Bool → Bool
 or p q = ifThenElse Bool p true q
 
+doubleNegation : (z : Bool) → Id Bool (not (not z)) z
+doubleNegation z = case z as t return Id Bool (not (not t)) t of {
+  inl u → case u as v return Id Bool (not (not (inl v))) (inl v) of { star → refl true }
+  | inr u → case u as v return Id Bool (not (not (inr v))) (inr v) of { star → refl false }
+}
+
 end
