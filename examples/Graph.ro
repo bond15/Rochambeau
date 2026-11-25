@@ -1,0 +1,14 @@
+module Graph
+
+record Graph : Type 1
+  Obj : Type
+  Hom : Obj → Obj → Type
+end
+
+oneVertex : Graph
+oneVertex = (Unit , λ a → λ b → Unit)
+
+loop : Hom oneVertex star star
+loop = star
+
+end

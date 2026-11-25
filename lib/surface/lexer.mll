@@ -33,6 +33,7 @@ rule token = parse
   | "as"              { AS }
   | "return"          { RETURN }
   | "module"          { MODULE }
+  | "record"          { RECORD }
   | "end"             { END }
   | digit+ as digits  {
       match int_of_string_opt digits with

@@ -1,9 +1,9 @@
 let show source =
   let input = Lexing.from_string ("module id\n" ^ source ^ "\nend") in
   match (Parser.file Lexer.token input).declarations with
-  | [declaration] ->
+  | [Surface.Definition declaration] ->
       (match Check.validate declaration with
-       | Ok (Incomplete goal) -> Pretty.goal goal
+       | Check.Incomplete goal -> Pretty.goal goal
        | _ -> failwith "expected an open goal")
   | _ -> failwith "expected a single declaration"
 

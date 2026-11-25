@@ -11,12 +11,14 @@
 %token CASE OF AS RETURN LBRACE RBRACE BAR
 %token COLON EQUALS LPAREN RPAREN LBRACKET RBRACKET COMMA
 %token NEWLINE EOF
-%token MODULE END
+%token MODULE RECORD END
 %token HOLE
 
 %start <Surface.file> file
 %start <Surface.term> expression
-%type <Surface.declaration list> module_body
+%type <Surface.module_item list> module_body
+%type <Surface.module_item> module_item
+%type <Surface.record_field list> record_fields
 %type <Surface.declaration> declaration
 %type <Surface.body> declaration_body
 %type <Surface.name> identifier
@@ -41,7 +43,24 @@ file:
 module_body:
   | /* empty */                                      { [] }
   | NEWLINE ds = module_body                         { ds }
-  | NEWLINE d = declaration ds = module_body         { d :: ds }
+  | NEWLINE d = module_item ds = module_body         { d :: ds }
+
+module_item:
+  | d = declaration
+      { Surface.Definition d }
+  | RECORD name = identifier COLON signature = term NEWLINE fields = record_fields END
+      { Surface.Record {
+          name; signature; fields;
+          span = { start_pos = $startpos; end_pos = $endpos };
+        } }
+
+record_fields:
+  | /* empty */
+      { [] }
+  | NEWLINE rest = record_fields
+      { rest }
+  | field_name = identifier COLON field_type = term NEWLINE rest = record_fields
+      { Surface.{ field_name; field_type } :: rest }
 
 declaration:
   | name = identifier COLON signature = term nonempty_list(NEWLINE)

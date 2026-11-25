@@ -1,3 +1,5 @@
+exception Source_error of Surface.span * string
+
 (* Lexer positions count bytes. Walk UTF-8 characters to align the underline
    with the source text. Expand tabs in both the displayed line and its marker. *)
 let show source (span : Surface.span) message =
@@ -30,3 +32,24 @@ let show source (span : Surface.span) message =
   Printf.eprintf "%s:%d:%d: %s\n  %s\n  %s%s\n"
     pos.pos_fname pos.pos_lnum (start + 1) message (Buffer.contents line)
     (String.make start ' ') (String.make width '^')
+
+let show_goal source (name : Surface.name) (goal : Check.goal) =
+  show source goal.span ("Open goal in '" ^ name.value ^ "'");
+  prerr_endline (Pretty.goal goal)
+
+(** Report the first source error against the text that produced it. *)
+let report_errors check source =
+  let report span message = show source span message; 1 in
+  try check source with
+  | Source_error (span, message)
+  | Lexer.Lex_error (span, message)
+  | Elab.Case_error (span, message) -> report span message
+  | Elab.Unbound_name (name, span) -> report span ("Unbound name: " ^ name)
+  | Check.Duplicate_definition name -> report name.span ("Duplicate definition: " ^ name.value)
+  | Check.Invalid_signature (name, span, reason) ->
+      report span (Printf.sprintf "error while checking the signature of '%s': %s" name.value reason)
+  | Check.Invalid_body (name, span, reason) ->
+      report span (Printf.sprintf "error while checking the body of '%s': %s" name.value reason)
+  | Surface.Mismatched_name (signature, head) ->
+      report head.span (Printf.sprintf "Expected definition of '%s', found '%s'"
+        signature.value head.value)

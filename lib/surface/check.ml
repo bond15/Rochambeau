@@ -1,4 +1,6 @@
-type error = Signature of string | Body of string
+exception Invalid_signature of Surface.name * Surface.span * string
+exception Invalid_body of Surface.name * Surface.span * string
+exception Duplicate_definition of Surface.name
 
 type goal = {
   span : Surface.span;
@@ -14,38 +16,64 @@ type checked_definition = {
 
 type status = Complete of checked_definition | Incomplete of goal
 
-(** The signature must already have been checked to inhabit a universe. *)
-let goal_for_hole ~globals ~span ~parameters ~signature =
+(** Bind the supplied parameters to the domains of the checked signature. *)
+let goal_for_hole ~globals (decl : Surface.declaration) span signature =
   let rec walk locals expected = function
-    | [] ->
-        Ok { span; locals; expected }
-    | (name : Surface.name) :: rest ->
+    | [] -> { span; locals; expected }
+    | (parameter : Surface.name) :: rest ->
         match Eval.whnf ~globals expected with
         | Syntax.Pi (domain, codomain) ->
-            walk ((name, domain) :: locals) codomain rest
+            walk ((parameter, domain) :: locals) codomain rest
         | _ ->
-            Error ("No function parameter in the signature for " ^ name.value)
+            let reason = "No function parameter in the signature for " ^ parameter.value in
+            raise (Invalid_body (decl.name, span, reason))
   in
-  walk [] signature parameters
+  walk [] signature decl.parameters
 
-let validate ?(globals = Globals.empty) d =
-  let signature = Elab.signature ~globals d in
-  match Typecheck.infer_sort ~globals Context.empty signature with
-  | exception Typecheck.Type_error reason -> Error (Signature reason)
-  | _ ->
-      match d.body with
-      | Surface.Term rhs ->
-          let body = Elab.body ~globals d.parameters rhs in
-          (match Typecheck.check ~globals Context.empty body signature with
-           | () -> Ok (Complete { name = d.name; signature; body })
-           | exception Typecheck.Type_error reason -> Error (Body reason))
-      | Surface.Hole span ->
-          (match goal_for_hole ~globals ~span ~parameters:d.parameters ~signature with
-           | Ok goal -> Ok (Incomplete goal)
-           | Error reason -> Error (Body reason))
+(** Elaborate the signature and check that it inhabits a universe. *)
+let check_signature ~globals decl =
+  let signature = Elab.signature ~globals decl in
+  (try ignore (Typecheck.infer_sort ~globals Context.empty signature)
+   with Typecheck.Type_error reason ->
+     raise (Invalid_signature (decl.name, decl.signature.span, reason)));
+  signature
 
-let check_declaration d =
-  match validate d with
-  | Ok (Complete _) -> ()
-  | Ok (Incomplete _) -> raise (Typecheck.Type_error "Declaration has an open goal")
-  | Error (Signature reason | Body reason) -> raise (Typecheck.Type_error reason)
+let check_body ~globals (decl : Surface.declaration) signature =
+  match decl.body with
+  | Surface.Hole span -> Incomplete (goal_for_hole ~globals decl span signature)
+  | Surface.Term rhs ->
+      let body = Elab.body ~globals decl.parameters rhs in
+      (try Typecheck.check ~globals Context.empty body signature
+       with Typecheck.Type_error reason ->
+         raise (Invalid_body (decl.name, rhs.span, reason)));
+      Complete { name = decl.name; signature; body }
+
+let validate ?(globals = Globals.empty) decl =
+  let signature = check_signature ~globals decl in
+  check_body ~globals decl signature
+
+let check_item ~globals item =
+  let decl =
+    match item with
+    | Surface.Definition d -> d
+    | Surface.Record r -> Elab.elaborate_record r
+  in
+  if Option.is_some (Globals.lookup decl.name.value globals) then
+    raise (Duplicate_definition decl.name);
+  decl.name, validate ~globals decl
+
+(** Only completed definitions enter the scope of subsequent declarations. *)
+let check_module ~on_goal (file : Surface.file) =
+  let rec walk globals definitions open_goals = function
+    | [] -> List.rev definitions, open_goals
+    | item :: rest ->
+        match check_item ~globals item with
+        | name, Incomplete goal ->
+            on_goal name goal;
+            walk globals definitions (open_goals + 1) rest
+        | _, Complete def ->
+            let entry = Globals.{ signature = def.signature; body = def.body } in
+            let globals = Globals.add def.name.value entry globals in
+            walk globals (def :: definitions) open_goals rest
+  in
+  walk Globals.empty [] 0 file.declarations

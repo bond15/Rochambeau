@@ -87,3 +87,21 @@ let body ?(globals = Globals.empty) parameters (rhs : Surface.term) =
         Syntax.Lam (bind (Some x.value :: env) rest)
   in
   bind [] parameters
+
+(** Expand a record into an ordinary declaration for checking. *)
+let elaborate_record (r : Surface.record_declaration) : Surface.declaration =
+  let open Surface in
+  let rec record_type = function
+    | [] -> { value = Unit; span = r.span }
+    | [field] -> field.field_type
+    | field :: rest ->
+        let tail = record_type rest in
+        { value = Sigma (field.field_name, field.field_type, tail); span = r.span }
+  in
+  {
+    name = r.name;
+    signature = r.signature;
+    parameters = [];
+    body = Term (record_type r.fields);
+    span = r.span;
+  }

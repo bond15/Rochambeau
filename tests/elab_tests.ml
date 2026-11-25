@@ -45,19 +45,31 @@ let () =
    | _ -> failwith "expected an unbound name at the variable occurrence");
   print_endline "Elaboration tests passed";
 
-  List.iter Check.check_declaration [Surface_examples.id; twice; package];
-  (match Check.validate Surface_examples.id with
-   | Ok (Check.Complete def) ->
-       assert (def.name = Surface_examples.id.name);
-       assert ((def.signature, def.body) = elaborate Surface_examples.id)
-   | _ -> failwith "expected a checked definition for id");
-  let expect_rejection d =
-    match Check.check_declaration d with
-    | exception Typecheck.Type_error _ -> ()
-    | () -> failwith ("expected rejection of " ^ d.name.value)
-  in
-  expect_rejection { package with body = Term (located (Pair (a, a))) };
+  List.iter (fun d ->
+    match Check.validate d with
+    | Check.Complete def ->
+        assert (def.name = d.name);
+        assert ((def.signature, def.body) = elaborate d)
+    | _ -> failwith ("expected a complete definition for " ^ d.name.value))
+    [Surface_examples.id; twice; package];
+  let bad_body = { package with body = Term (located (Pair (a, a))) } in
+  (match Check.validate bad_body with
+   | exception Check.Invalid_body _ -> ()
+   | _ -> failwith "expected a body error for package");
   (* The body inhabits Type₁, but the parameter's declared domain is ill-formed. *)
   let bad_domain = app universe universe in
-  expect_rejection (decl "bad" ["x"] (arrow bad_domain (located (Type 1))) universe);
+  let bad_signature = decl "bad" ["x"] (arrow bad_domain (located (Type 1))) universe in
+  (match Check.validate bad_signature with
+   | exception Check.Invalid_signature _ -> ()
+   | _ -> failwith "expected a signature error for bad");
+  let unbound = { Surface_examples.id with body = Term occurrence; parameters = [] } in
+  (match Check.validate unbound with
+   | exception Elab.Unbound_name ("x", span) -> assert (span = occurrence.span)
+   | _ -> failwith "expected a located unbound-name error");
+  let case = { occurrence with value = Case {
+    scrutinee = located Star; motive = None; branches = []
+  } } in
+  (match Check.validate { Surface_examples.id with body = Term case } with
+   | exception Elab.Case_error (span, _) -> assert (span = case.span)
+   | _ -> failwith "expected a located case error");
   print_endline "Declaration checks passed"

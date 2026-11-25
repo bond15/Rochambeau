@@ -3,7 +3,11 @@ let parse_file source =
   Lexing.set_filename input "id.ro";
   Parser.file Lexer.token input
 
-let parse body = (parse_file ("module id\n" ^ body ^ "\nend")).declarations
+let parse body =
+  let file = parse_file ("module id\n" ^ body ^ "\nend") in
+  List.map (function
+    | Surface.Definition d -> d
+    | Surface.Record _ -> failwith "expected an ordinary definition") file.declarations
 
 let parse_expression source =
   let input = Lexing.from_string source in
@@ -22,6 +26,19 @@ let () =
    | _ -> failwith "accepted trailing input")
 
 let () =
+  let graph = parse_file {|module Graphs
+record Graph : Type 1
+  Obj : Type
+  Hom : Obj → Obj → Type
+end
+end|} in
+  (match graph.declarations with
+   | [Surface.Record r] ->
+       assert (r.name.value = "Graph");
+       let names = List.map (fun f -> f.Surface.field_name.value) r.fields in
+       assert (names = ["Obj"; "Hom"])
+   | _ -> failwith "expected a Graph record");
+
   let id = "id : (A : Type) → A → A\nid A x = x" in
   let empty = parse_file "-- comment\nmodule moduleName\n\nend -- done" in
   assert (empty.module_name.value = "moduleName" && empty.declarations = []);
@@ -42,7 +59,10 @@ let () =
   ] in
   let declarations = parse source in
   assert (List.length declarations = 5);
-  List.iter Check.check_declaration declarations;
+  List.iter (fun d ->
+    match Check.validate d with
+    | Check.Complete _ -> ()
+    | _ -> failwith ("expected a complete definition for " ^ d.name.value)) declarations;
 
   (match parse "a : Type 1\nb = Type" with
    | exception Surface.Mismatched_name _ -> ()

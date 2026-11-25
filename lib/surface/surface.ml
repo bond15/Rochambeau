@@ -45,6 +45,18 @@ type body =
   | Term of term
   | Hole of span
 
+type record_field = {
+  field_name : name;
+  field_type : term;
+}
+
+type record_declaration = {
+  name : name;
+  signature : term;
+  fields : record_field list;
+  span : span;
+}
+
 (** The signature and definition form one declaration.
     Parameters occur in source order and bind in the body. *)
 type declaration = {
@@ -55,7 +67,11 @@ type declaration = {
   span : span;
 }
 
+type module_item =
+  | Definition of declaration
+  | Record of record_declaration
+
 type file = {
   module_name : name;
-  declarations : declaration list;
+  declarations : module_item list;
 }
