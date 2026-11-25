@@ -1,9 +1,0 @@
-module globals 
-
-U : Type
-U = Unit 
-
-ex : U 
-ex = star
-
-end

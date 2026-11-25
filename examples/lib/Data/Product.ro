@@ -1,0 +1,18 @@
+module Product
+
+Product : Type → Type → Type
+Product A B = Σ[ x ∈ A ] B
+
+pair : (A : Type) → (B : Type) → A → B → Product A B
+pair A B a b = (a , b)
+
+swap : (A : Type) → (B : Type) → Product A B → Product B A
+swap A B p = (snd p , fst p)
+
+map : (A : Type) → (B : Type) → (C : Type) → (D : Type) → (A → C) → (B → D) → Product A B → Product C D
+map A B C D f g p = (f (fst p) , g (snd p))
+
+fanout : (X : Type) → (A : Type) → (B : Type) → (X → A) → (X → B) → X → Product A B
+fanout X A B f g x = (f x , g x)
+
+end

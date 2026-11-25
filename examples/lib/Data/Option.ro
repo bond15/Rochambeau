@@ -1,0 +1,24 @@
+module Option
+
+Option : Type → Type
+Option A = Unit + A
+
+none : (A : Type) → Option A
+none A = inl star
+
+some : (A : Type) → A → Option A
+some A x = inr x
+
+map : (A : Type) → (B : Type) → (A → B) → Option A → Option B
+map A B f opt = case opt as z return Option B of {
+  inl u → none B
+  | inr x → some B (f x)
+}
+
+bind : (A : Type) → (B : Type) → Option A → (A → Option B) → Option B
+bind A B opt k = case opt as z return Option B of {
+  inl u → none B
+  | inr x → k x
+}
+
+end

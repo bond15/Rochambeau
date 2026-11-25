@@ -1,0 +1,5 @@
+module empty
+start : Empty
+-- star inhabits Unit
+start = star
+end

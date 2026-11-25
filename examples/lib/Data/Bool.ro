@@ -1,0 +1,27 @@
+module Bool
+
+Bool : Type
+Bool = Unit + Unit
+
+true : Bool
+true = inl star
+
+false : Bool
+false = inr star
+
+ifThenElse : (A : Type) → Bool → A → A → A
+ifThenElse A b yes no = case b as z return A of {
+  inl u → yes
+  | inr u → no
+}
+
+not : Bool → Bool
+not b = ifThenElse Bool b false true
+
+and : Bool → Bool → Bool
+and p q = ifThenElse Bool p q false
+
+or : Bool → Bool → Bool
+or p q = ifThenElse Bool p true q
+
+end

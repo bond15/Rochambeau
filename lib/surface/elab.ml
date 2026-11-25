@@ -105,3 +105,14 @@ let elaborate_record (r : Surface.record_declaration) : Surface.declaration =
     body = Term (record_type r.fields);
     span = r.span;
   }
+
+(** Each body is in the context of one argument, the record at index zero. *)
+let record_projections (record : Surface.record_declaration) =
+  let rec walk value = function
+    | [] -> []
+    | [field] -> [field.Surface.field_name, value]
+    | field :: rest ->
+        (field.Surface.field_name, Syntax.Fst value)
+        :: walk (Syntax.Snd value) rest
+  in
+  walk (Syntax.Var 0) record.fields

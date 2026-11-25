@@ -1,5 +1,14 @@
 exception Source_error of Surface.span * string
 
+let colored_line channel color message =
+  if Out_channel.isatty channel then
+    Printf.fprintf channel "\027[%dm%s\027[0m\n" color message
+  else
+    Printf.fprintf channel "%s\n" message
+
+let check_complete () = colored_line stdout 34 "Check Complete"
+let error_line message = colored_line stderr 31 message
+
 (* Lexer positions count bytes. Walk UTF-8 characters to align the underline
    with the source text. Expand tabs in both the displayed line and its marker. *)
 let show source (span : Surface.span) message =
@@ -29,8 +38,8 @@ let show source (span : Surface.span) message =
   let start = render_until pos.pos_cnum in
   let width = max 1 (render_until span.end_pos.pos_cnum - start) in
   ignore (render_until eol);
-  Printf.eprintf "%s:%d:%d: %s\n  %s\n  %s%s\n"
-    pos.pos_fname pos.pos_lnum (start + 1) message (Buffer.contents line)
+  error_line (Printf.sprintf "%s:%d:%d: %s" pos.pos_fname pos.pos_lnum (start + 1) message);
+  Printf.eprintf "  %s\n  %s%s\n" (Buffer.contents line)
     (String.make start ' ') (String.make width '^')
 
 let show_goal source (name : Surface.name) (goal : Check.goal) =

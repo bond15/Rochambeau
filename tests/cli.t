@@ -1,7 +1,7 @@
   $ mkdir modules
   $ printf 'module Foo\nend\n' > modules/Foo.ro
   $ rochambeau check modules/Foo.ro
-  Checked 0 declarations.
+  Check Complete
 
   $ printf 'module Bar\nend\n' > modules/Foo.ro
   $ rochambeau check modules/Foo.ro
@@ -26,7 +26,7 @@
   > end
   > EOF
   $ rochambeau check Demo.ro
-  Checked 2 declarations.
+  Check Complete
 
   $ cat > Functions.ro <<'EOF'
   > module Functions
@@ -39,7 +39,7 @@
   > end
   > EOF
   $ rochambeau check Functions.ro
-  Checked 3 declarations.
+  Check Complete
   $ sed -i 's/id x = x/id x = ?/; /result/d' Functions.ro
   $ rochambeau check Functions.ro
   Functions.ro:5:8: Open goal in 'id'
@@ -48,7 +48,6 @@
   x : Unit
   ────────
   ? : Unit
-  Incomplete: 1 open goal.
   [1]
 
   $ cat > basics.ro <<'EOF'
@@ -64,12 +63,12 @@
   > end
   > EOF
   $ rochambeau check basics.ro
-  Checked 3 declarations.
+  Check Complete
 
   $ printf '%s\r\n' 'module unit' '-- standalone' 'UnitTest : Unit -- signature' '-- before definition' > unit.ro
   $ printf '%b' 'UnitTest = star\r\nend-- trailing comment at EOF' >> unit.ro
   $ rochambeau check unit.ro
-  Checked 1 declaration.
+  Check Complete
 
   $ printf 'module primitive_goals\none : Unit\none = ?\n\nzero : Empty\nzero = ?\nend\n' > primitive_goals.ro
   $ rochambeau check primitive_goals.ro 2>goals
@@ -78,35 +77,27 @@
   ? : Unit
   ? : Empty
 
-  $ printf '%s\n' 'module empty' 'start : Empty' '-- star inhabits Unit' 'start = star' 'end' > empty.ro
-  $ rochambeau check empty.ro
-  empty.ro:4:9: error while checking the body of 'start': Type mismatch
-    start = star
-            ^^^^
-  [1]
-
-  $ for file in ../examples/*.ro; do
-  >   name=$(basename "$file" .ro)
-  >   status=0
-  >   rochambeau check "$file" > actual.txt 2>&1 || status=$?
-  >   diff -u "../examples/expected/$name.txt" actual.txt || exit 1
-  >   expected_status=0
-  >   if [ "$name" = hole ]; then expected_status=1; fi
-  >   if [ "$status" -ne "$expected_status" ]; then
-  >     echo "$name: expected exit $expected_status, got $status"
-  >     exit 1
-  >   fi
+  $ for file in ../examples/lib/Data/*.ro; do
+  >   rochambeau check "$file" > actual.txt 2>&1 || exit 1
+  >   echo 'Check Complete' | diff -u - actual.txt || exit 1
   > done
 
-  $ sed -e 's/^module hole$/module filled/' -e 's/= ?/= x/' ../examples/hole.ro > filled.ro
+  $ (cd ../examples/nonexamples && for file in *.ro; do
+  >   status=0
+  >   rochambeau check "$file" > "$TMPDIR/diagnostic.txt" 2>&1 || status=$?
+  >   test "$status" = 1 || exit 1
+  >   diff -u "expected/${file%.ro}.txt" "$TMPDIR/diagnostic.txt" || exit 1
+  > done)
+
+  $ sed -e 's/^module hole$/module filled/' -e 's/= ?/= x/' ../examples/nonexamples/hole.ro > filled.ro
   $ rochambeau check filled.ro
-  Checked 1 declaration.
+  Check Complete
 
   $ printf 'module two\none : Type\none = ?\n\ntwo : Type\ntwo = ?\nend\n' > two.ro
   $ rochambeau check two.ro 2>goals
   [1]
-  $ tail -1 goals
-  Incomplete: 2 open goals.
+  $ grep -c "Open goal in" goals
+  2
 
   $ printf 'module bad_goal\nbad : Type Type\nbad = ?\nend\n' > bad_goal.ro
   $ rochambeau check bad_goal.ro 2>diagnostic

@@ -1,0 +1,20 @@
+module State
+
+State : Type → Type → Type
+State S A = S → Σ[ x ∈ A ] S
+
+pure : (S : Type) → (A : Type) → A → State S A
+pure S A x s = (x , s)
+
+bind : (S : Type) → (A : Type) → (B : Type) → State S A → (A → State S B) → State S B
+bind S A B m k s = case m s as z return Σ[ y ∈ B ] S of {
+  (x , next) → k x next
+}
+
+get : (S : Type) → State S S
+get S s = (s , s)
+
+put : (S : Type) → S → State S Unit
+put S next s = (star , next)
+
+end

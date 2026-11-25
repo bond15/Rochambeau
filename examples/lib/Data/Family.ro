@@ -1,0 +1,14 @@
+module Family
+
+record Family : Type 1
+  Base : Type
+  Fiber : Base → Type
+end
+
+total : Family → Type
+total f = Σ[ x ∈ Base f ] Fiber f x
+
+pullback : (f : Family) → (X : Type) → (X → Base f) → Family
+pullback f X h = (X , λ x → Fiber f (h x))
+
+end

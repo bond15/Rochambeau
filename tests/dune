@@ -1,7 +1,6 @@
 (cram
  (deps %{bin:rochambeau}
-       (glob_files ../examples/*.ro)
-       (glob_files ../examples/expected/*.txt)))
+       (source_tree ../examples)))
 
 (test
  (name pretty_tests)

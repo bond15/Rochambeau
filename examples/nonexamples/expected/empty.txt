@@ -1,0 +1,3 @@
+empty.ro:4:9: error while checking the body of 'start': Type mismatch
+  start = star
+          ^^^^

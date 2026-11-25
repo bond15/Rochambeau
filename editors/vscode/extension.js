@@ -16,9 +16,11 @@ function checkFile(uri, signal) {
   return new Promise(resolve => {
     execFile(checkerFor(uri), ['check', uri.fsPath], { signal }, (error, stdout, stderr) => {
       if (error?.code === 'ENOENT') {
-        resolve('Checker not found. Build Rochambeau or set rochambeau.executablePath.');
+        resolve({ status: 'error', output: 'Checker not found. Build Rochambeau or set rochambeau.executablePath.' });
       } else {
-        resolve(error ? stderr.trim() || error.message : stdout.trim());
+        resolve(error
+          ? { status: 'error', output: stderr.trim() || error.message }
+          : { status: 'success', output: stdout.trim() });
       }
     });
   });
@@ -53,12 +55,16 @@ function activate(context) {
 
   function render() {
     if (!panel || !result) return;
-    const { filename, output, edited } = result;
+    const { filename, output, edited, status } = result;
     panel.webview.html = `<!doctype html>
-      <meta http-equiv="Content-Security-Policy" content="default-src 'none'">
+      <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+      <style>
+        .success { color: var(--vscode-terminal-ansiBlue); }
+        .error { color: var(--vscode-terminal-ansiRed); }
+      </style>
       <strong>${escapeHtml(filename)}</strong>
       ${edited ? '<p>Edited since last check.</p>' : ''}
-      <pre>${escapeHtml(output)}</pre>`;
+      <pre class="${status}">${escapeHtml(output)}</pre>`;
   }
 
   context.subscriptions.push(
@@ -92,7 +98,7 @@ function activate(context) {
       if (current.signal.aborted) return;
 
       result = { uri: doc.uri.toString(), filename: path.basename(doc.uri.fsPath),
-                 version: doc.version, output: 'Checking…', edited: false };
+                 version: doc.version, status: 'pending', output: 'Checking…', edited: false };
       if (!panel) {
         panel = vscode.window.createWebviewPanel(
           'rochambeau.result', 'Rochambeau: Results',
@@ -104,8 +110,9 @@ function activate(context) {
         panel.reveal(vscode.ViewColumn.Beside, true);
       }
       render();
-      const output = await checkFile(doc.uri, current.signal);
+      const { status, output } = await checkFile(doc.uri, current.signal);
       if (!current.signal.aborted) {
+        result.status = status;
         result.output = output;
         render();
         return output;

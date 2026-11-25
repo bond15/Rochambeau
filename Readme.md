@@ -5,12 +5,12 @@ and check a source file:
 
 ```sh
 opam install dune menhir
-opam exec -- dune exec -- rochambeau check examples/basics.ro
+opam exec -- dune exec -- rochambeau check examples/examples/basics.ro
 ```
 
 Use `?` as the entire body of a declaration to see its local assumptions and
-expected type. Open `examples/hole.ro` and press **Ctrl+C, Ctrl+L** in VS Code,
-or run `rochambeau check examples/hole.ro`. A file with open goals exits with
+expected type. Open `examples/nonexamples/hole.ro` and press **Ctrl+C, Ctrl+L** in VS Code,
+or run `rochambeau check examples/nonexamples/hole.ro`. A file with open goals exits with
 status 1. Replacing `?` with `x` in this example completes the declaration.
 
 The checker exits with status 0 on success, 1 for file or language errors,

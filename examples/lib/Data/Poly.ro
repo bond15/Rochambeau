@@ -1,0 +1,14 @@
+module Poly 
+
+record Poly : Type 1 
+  sh : Type 
+  pos : sh → Type 
+end 
+
+den : Poly → Type → Type 
+den p X = Σ[ s ∈ sh p ] (pos p s → X)
+
+map : (p : Poly) → (X : Type) → (Y : Type) → (X → Y) → den p X → den p Y
+map p X Y f t = (fst t , λ i → f (snd t i))
+
+end

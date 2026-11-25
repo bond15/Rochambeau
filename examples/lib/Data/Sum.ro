@@ -1,0 +1,18 @@
+module Sum
+
+Sum : Type → Type → Type
+Sum A B = A + B
+
+fanin : (A : Type) → (B : Type) → (X : Type) → (A → X) → (B → X) → Sum A B → X
+fanin A B X f g s = case s as z return X of {
+  inl a → f a
+  | inr b → g b
+}
+
+swap : (A : Type) → (B : Type) → Sum A B → Sum B A
+swap A B = fanin A B (Sum B A) (λ a → inr a) (λ b → inl b)
+
+map : (A : Type) → (B : Type) → (C : Type) → (D : Type) → (A → C) → (B → D) → Sum A B → Sum C D
+map A B C D f g = fanin A B (Sum C D) (λ a → inl (f a)) (λ b → inr (g b))
+
+end

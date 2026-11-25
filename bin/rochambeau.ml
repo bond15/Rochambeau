@@ -20,20 +20,15 @@ let parse_file ~filename source =
         expected basename name.value));
   file
 
-let print_summary (definitions, open_goals) =
-  if open_goals = 0 then begin
-    let count = List.length definitions in
-    Printf.printf "Checked %d declaration%s.\n" count (if count = 1 then "" else "s");
-    0
-  end else begin
-    Printf.eprintf "Incomplete: %d open goal%s.\n" open_goals (if open_goals = 1 then "" else "s");
-    1
-  end
-
 let check_source ~filename source =
   let file = parse_file ~filename source in
   let on_goal = Diagnostic.show_goal source in
-  print_summary (Check.check_module ~on_goal file)
+  let _, open_goals = Check.check_module ~on_goal file in
+  if open_goals > 0 then 1
+  else begin
+    Diagnostic.check_complete ();
+    0
+  end
 
 let check_file filename =
   let source = In_channel.with_open_bin filename In_channel.input_all in
@@ -44,7 +39,7 @@ let () =
   match Sys.argv with
   | [| _; "check"; filename |] ->
       (try exit (check_file filename) with Sys_error message ->
-         Printf.eprintf "%s\n" message; exit 1)
+         Diagnostic.error_line message; exit 1)
   | _ ->
-      prerr_endline "Usage: rochambeau check filename.ro";
+      Diagnostic.error_line "Usage: rochambeau check filename.ro";
       exit 2
