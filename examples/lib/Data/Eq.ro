@@ -1,15 +1,15 @@
 module Eq
 
 sym : (A : Type) → (x : A) → (y : A) → Id A x y → Id A y x
-sym A x y p = J p as z q return Id A z x of { refl x }
+sym A x y p = J p with (λ z → λ q → Id A z x) of { refl x }
 
 trans : (A : Type) → (x : A) → (y : A) → (z : A) → Id A x y → Id A y z → Id A x z
-trans A x y z p q = J q as w r return Id A x w of { p }
+trans A x y z p q = J q with (λ w → λ r → Id A x w) of { p }
 
 cong : (A : Type) → (B : Type) → (f : A → B) → (x : A) → (y : A) → Id A x y → Id B (f x) (f y)
-cong A B f x y p = J p as z q return Id B (f x) (f z) of { refl (f x) }
+cong A B f x y p = J p with (λ z → λ q → Id B (f x) (f z)) of { refl (f x) }
 
 subst : (A : Type) → (P : A → Type) → (x : A) → (y : A) → Id A x y → P x → P y
-subst A P x y p u = J p as z q return P z of { u }
+subst A P x y p u = J p with (λ z → λ q → P z) of { u }
 
 end

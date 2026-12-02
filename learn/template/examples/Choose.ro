@@ -1,0 +1,7 @@
+module Choose
+
+choose : (Unit + Unit) → Unit → Unit
+choose (inl star) x = x
+choose (inr _)    _ = star
+
+end

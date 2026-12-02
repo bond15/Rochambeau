@@ -13,6 +13,11 @@ let resolve ?(globals = Globals.empty) env name span =
   in
   find 0 env
 
+(** Apply a motive to a fresh variable under one core binder. *)
+let under_motive_binder = function
+  | Syntax.Lam body -> body
+  | motive -> Syntax.App (Subst.shift ~by:1 ~cutoff:0 motive, Syntax.Var 0)
+
 let rec term ?(globals = Globals.empty) env (t : Surface.term) : Syntax.tm =
   let term = term ~globals in
   match t.value with
@@ -50,20 +55,19 @@ let rec term ?(globals = Globals.empty) env (t : Surface.term) : Syntax.tm =
       Syntax.Id (term env ty, term env lhs, term env rhs)
   | Surface.Refl endpoint ->
       Syntax.Refl (term env endpoint)
-  | Surface.J { scrutinee; endpoint_name; proof_name; motive; refl_case } ->
-      let motive_env = Some proof_name.value :: Some endpoint_name.value :: env in
+  | Surface.J { scrutinee; motive; refl_case } ->
       Syntax.J {
         scrutinee = term env scrutinee;
-        motive = term motive_env motive;
+        motive = term env motive |> under_motive_binder |> under_motive_binder;
         refl_case = term env refl_case;
       }
   | Surface.Case { scrutinee; motive; branches } ->
       let scrutinee = term env scrutinee in
       let motive =
         match motive with
-        | Some (z, result) -> term (Some z.value :: env) result
+        | Some m -> under_motive_binder (term env m)
         | None ->
-            raise (Case_error (t.span, "This case needs an 'as z return ...' clause"))
+            raise (Case_error (t.span, "This case needs a 'with <motive>' clause"))
       in
       case_branches ~globals env t.span scrutinee motive branches
 

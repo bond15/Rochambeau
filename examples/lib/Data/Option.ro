@@ -10,13 +10,13 @@ some : (A : Type) → A → Option A
 some A x = inr x
 
 map : (A : Type) → (B : Type) → (A → B) → Option A → Option B
-map A B f opt = case opt as z return Option B of {
+map A B f opt = case opt with (λ z → Option B) of {
   inl u → none B
   | inr x → some B (f x)
 }
 
 bind : (A : Type) → (B : Type) → Option A → (A → Option B) → Option B
-bind A B opt k = case opt as z return Option B of {
+bind A B opt k = case opt with (λ z → Option B) of {
   inl u → none B
   | inr x → k x
 }

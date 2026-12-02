@@ -165,3 +165,14 @@
   $ rochambeau check
   Usage: rochambeau check filename.ro
   [2]
+
+  $ cat > Motives.ro <<'RO'
+  > module Motives
+  > unitElim : (P : Unit → Type) → P star → (u : Unit) → P u
+  > unitElim P base u = case u with P of { star → base }
+  > pathElim : (A : Type) → (x : A) → (P : (y : A) → Id A x y → Type) → P x (refl x) → (y : A) → (p : Id A x y) → P y p
+  > pathElim A x P base y p = J p with P of { base }
+  > end
+  > RO
+  $ rochambeau check Motives.ro
+  Check Complete

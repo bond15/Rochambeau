@@ -4,7 +4,7 @@ Sum : Type → Type → Type
 Sum A B = A + B
 
 fanin : (A : Type) → (B : Type) → (X : Type) → (A → X) → (B → X) → Sum A B → X
-fanin A B X f g s = case s as z return X of {
+fanin A B X f g s = case s with (λ z → X) of {
   inl a → f a
   | inr b → g b
 }

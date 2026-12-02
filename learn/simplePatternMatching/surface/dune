@@ -1,0 +1,6 @@
+(library
+ (name simple_pattern_surface)
+ (libraries simple_pattern_core))
+
+(ocamllex lexer)
+(menhir (modules parser) (flags --strict))

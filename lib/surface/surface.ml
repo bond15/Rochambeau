@@ -34,14 +34,12 @@ and term_node =
   | Refl of term
   | J of {
       scrutinee : term;
-      endpoint_name : name;
-      proof_name : name;
       motive : term;
       refl_case : term;
     }
   | Case of {
       scrutinee : term;
-      motive : (name * term) option;  (* as z return P, with z bound in P *)
+      motive : term option;
       branches : branch list;
     }
 

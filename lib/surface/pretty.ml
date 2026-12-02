@@ -70,18 +70,29 @@ let term names t =
     | Id (ty, lhs, rhs) -> call "Id" [ty; lhs; rhs]
     | Refl endpoint -> call "refl" [endpoint]
     | J e ->
-        let names = List.map fst env in
-        let y = fresh globals names "y" in
-        let q = fresh globals (y :: names) "q" in
-        let motive_env = (q, ref false) :: (y, ref false) :: env in
-        group 2 (Printf.sprintf "J %s as %s %s return %s of { %s }"
-          (print env 0 e.scrutinee) y q (print motive_env 0 e.motive)
+        group 2 (Printf.sprintf "J %s with %s of { %s }"
+          (print env 0 e.scrutinee) (print env 3 (Lam (Lam e.motive)))
           (print env 0 e.refl_case))
-    (* Show motive and branch binders explicitly in core eliminators. *)
-    | Absurd e -> call "absurd" [e.scrutinee; Lam e.motive]
-    | Unit_elim e -> call "unit-elim" [e.scrutinee; Lam e.motive; e.star_case]
-    | Sum_elim e -> call "case" [e.scrutinee; Lam e.motive; Lam e.left_case; Lam e.right_case]
-    | Sigma_elim e -> call "split" [e.scrutinee; Lam e.motive; Lam (Lam e.pair_case)]
+    | Absurd e -> print_case env precedence e.scrutinee e.motive ""
+    | Unit_elim e ->
+        print_case env precedence e.scrutinee e.motive ("star → " ^ print env 0 e.star_case)
+    | Sum_elim e ->
+        let x = fresh globals (List.map fst env) "x" in
+        let branch_env = (x, ref false) :: env in
+        let branches = Printf.sprintf "inl %s → %s | inr %s → %s" x
+          (print branch_env 0 e.left_case) x (print branch_env 0 e.right_case) in
+        print_case env precedence e.scrutinee e.motive branches
+    | Sigma_elim e ->
+        let names = List.map fst env in
+        let x = fresh globals names "x" in
+        let y = fresh globals (x :: names) "y" in
+        let body = print ((y, ref false) :: (x, ref false) :: env) 0 e.pair_case in
+        print_case env precedence e.scrutinee e.motive
+          (Printf.sprintf "(%s , %s) → %s" x y body)
+  and print_case env precedence scrutinee motive branches =
+    let s = Printf.sprintf "case %s with %s of { %s }"
+      (print env 0 scrutinee) (print env 3 (Lam motive)) branches in
+    if precedence > 2 then "(" ^ s ^ ")" else s
   in
   print (List.map (fun name -> (name, ref false)) names) 0 t
 

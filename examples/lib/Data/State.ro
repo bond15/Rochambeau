@@ -7,7 +7,7 @@ pure : (S : Type) → (A : Type) → A → State S A
 pure S A x s = (x , s)
 
 bind : (S : Type) → (A : Type) → (B : Type) → State S A → (A → State S B) → State S B
-bind S A B m k s = case m s as z return Σ[ y ∈ B ] S of {
+bind S A B m k s = case m s with (λ z → Σ[ y ∈ B ] S) of {
   (x , next) → k x next
 }
 

@@ -33,8 +33,7 @@ rule token = parse
   | "J"               { J }
   | "case"            { CASE }
   | "of"              { OF }
-  | "as"              { AS }
-  | "return"          { RETURN }
+  | "with"            { WITH }
   | "module"          { MODULE }
   | "record"          { RECORD }
   | "end"             { END }

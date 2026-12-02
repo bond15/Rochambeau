@@ -10,7 +10,7 @@ false : Bool
 false = inr star
 
 ifThenElse : (A : Type) → Bool → A → A → A
-ifThenElse A b yes no = case b as z return A of {
+ifThenElse A b yes no = case b with (λ z → A) of {
   inl u → yes
   | inr u → no
 }
@@ -25,9 +25,9 @@ or : Bool → Bool → Bool
 or p q = ifThenElse Bool p true q
 
 doubleNegation : (z : Bool) → Id Bool (not (not z)) z
-doubleNegation z = case z as t return Id Bool (not (not t)) t of {
-  inl u → case u as v return Id Bool (not (not (inl v))) (inl v) of { star → refl true }
-  | inr u → case u as v return Id Bool (not (not (inr v))) (inr v) of { star → refl false }
+doubleNegation z = case z with (λ t → Id Bool (not (not t)) t) of {
+  inl u → case u with (λ v → Id Bool (not (not (inl v))) (inl v)) of { star → refl true }
+  | inr u → case u with (λ v → Id Bool (not (not (inr v))) (inr v)) of { star → refl false }
 }
 
 end

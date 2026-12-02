@@ -21,7 +21,7 @@ pointComp : (A : Unit) → (B : Unit) → (C : Unit) → pointHom B C → pointH
 pointComp A B C g f = star
 
 pointUnitLaw : (A : Unit) → (B : Unit) → (f : pointHom A B) → Id Unit star f
-pointUnitLaw A B f = case f as u return Id Unit star u of { star → refl star }
+pointUnitLaw A B f = case f with (λ u → Id Unit star u) of { star → refl star }
 
 pointAssoc : (A : Unit) → (B : Unit) → (C : Unit) → (D : Unit) → (f : Unit) → (g : Unit) → (h : Unit) → Id Unit star star
 pointAssoc A B C D f g h = refl star

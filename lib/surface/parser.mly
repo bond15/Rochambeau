@@ -9,7 +9,7 @@
 %token EMPTY UNIT STAR
 %token FST SND INL INR LAMBDA PLUS
 %token ID REFL J
-%token CASE OF AS RETURN LBRACE RBRACE BAR
+%token CASE WITH OF LBRACE RBRACE BAR
 %token COLON EQUALS LPAREN RPAREN LBRACKET RBRACKET COMMA
 %token NEWLINE EOF
 %token MODULE RECORD END
@@ -24,7 +24,7 @@
 %type <Surface.body> declaration_body
 %type <Surface.name> identifier
 %type <Surface.term> term sum application atom
-%type <(Surface.name * Surface.term) option> case_motive
+%type <Surface.term option> case_motive
 %type <Surface.pattern Surface.located> pattern
 %type <Surface.branch> branch
 %type <Surface.branch list> case_branches branch_tail
@@ -109,11 +109,10 @@ atom:
       { located $startpos $endpos (Surface.Id (ty, lhs, rhs)) }
   | REFL endpoint = atom
       { located $startpos $endpos (Surface.Refl endpoint) }
-  | J p = term AS y = identifier q = identifier RETURN motive = term
+  | J p = term WITH motive = term
     OF LBRACE line_breaks d = term line_breaks RBRACE
       { located $startpos $endpos (Surface.J {
-          scrutinee = p; endpoint_name = y; proof_name = q;
-          motive; refl_case = d
+          scrutinee = p; motive; refl_case = d
         }) }
   | CASE scrutinee = term motive = case_motive OF LBRACE line_breaks
     branches = case_branches RBRACE
@@ -144,8 +143,8 @@ atom:
       { t }
 
 case_motive:
-  | /* empty */                               { None }
-  | AS x = identifier RETURN result = term    { Some (x, result) }
+  | /* empty */     { None }
+  | WITH m = term   { Some m }
 
 pattern:
   | STAR
